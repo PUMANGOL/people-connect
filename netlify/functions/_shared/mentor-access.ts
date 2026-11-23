@@ -12,6 +12,25 @@ function emailValido(value: string | null | undefined): value is string {
 }
 
 /**
+ * Mentor é sempre um utilizador existente, escolhido na atribuição a um novo colaborador.
+ * Garante a linha em `mentors` (a partir dos dados do utilizador) e devolve o id.
+ * Devolve null se o utilizador não existir ou estiver inactivo.
+ */
+export async function mentorDoUtilizador(utilizadorId: string): Promise<string | null> {
+  const rows = await sql`
+    INSERT INTO mentors (utilizador_id, nome, email, departamento, activo)
+    SELECT id, nome, email, departamento, true
+      FROM utilizadores
+     WHERE id = ${utilizadorId} AND estado = 'activo'
+    ON CONFLICT (utilizador_id) DO UPDATE SET activo = true
+    RETURNING id
+  `;
+  if (!rows.length) return null;
+  invalidarMentores();
+  return rows[0].id as string;
+}
+
+/**
  * Se o mentor ainda não tem password, cria a conta e envia o link para a definir.
  * Quem já tem acesso não recebe este email.
  */

@@ -254,7 +254,7 @@ export const colaboradoresService = {
     silencioso = false,
   ) => data<ColaboradoresPagina>(apiClient.get('/colaboradores', { params, silencioso })),
   getById: (id: string) => data<{ colaborador: ColaboradorRow; progresso: unknown[] }>(apiClient.get(`/colaboradores/${id}`)),
-  create: (p: { nome: string; funcao: string; direccao: string; data_admissao: string; categoria?: string; email?: string; candidato_id_origem?: string; mentor_id?: string }) =>
+  create: (p: { nome: string; funcao: string; direccao: string; data_admissao: string; categoria?: string; email?: string; candidato_id_origem?: string; mentor_utilizador_id?: string }) =>
     data<{ colaborador: ColaboradorRow; credenciais: Credenciais | null }>(apiClient.post('/colaboradores', p)),
   update: (id: string, p: Partial<{ nome: string; funcao: string; direccao: string; categoria: string; email: string; estado_onboarding: string }>) =>
     data<ColaboradorRow>(apiClient.patch(`/colaboradores/${id}`, p)),

@@ -1,7 +1,7 @@
 import type { Config } from './_shared/route-config';
 import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from './_shared/db';
 import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
-import { notificarMentorAtribuido } from './_shared/mentor-access';
+import { mentorDoUtilizador, notificarMentorAtribuido } from './_shared/mentor-access';
 import { reflectirGrupoDoMentor } from './_shared/controlo-acesso';
 import { formatarAnexo, lerDocumentosPedidos } from './_shared/anexos';
 import { emCache, invalidarColaboradores, invalidarMentores } from './_shared/cache-leitura';
@@ -224,7 +224,7 @@ export default async (req: Request): Promise<Response> => {
     // POST cria colaborador + conta (+ atribuição de mentor opcional)
     if (method === 'POST' && last === 'colaboradores') {
       const body = await req.json();
-      const { candidato_id_origem, nome, funcao, direccao, data_admissao, categoria, mentor_id } = body;
+      const { candidato_id_origem, nome, funcao, direccao, data_admissao, categoria, mentor_utilizador_id } = body;
       if (!nome || !funcao || !direccao || !data_admissao) {
         return errorResponse('nome, funcao, direccao e data_admissao são obrigatórios', 400);
       }
@@ -248,7 +248,10 @@ export default async (req: Request): Promise<Response> => {
                 ${'Colaborador criado: ' + nome})
       `;
 
-      // Atribuição de mentor (se fornecida)
+      // Atribuição de mentor (se fornecida): o mentor é um utilizador existente.
+      const mentor_id = mentor_utilizador_id && mentor_utilizador_id !== utilizadorId
+        ? await mentorDoUtilizador(mentor_utilizador_id)
+        : null;
       if (mentor_id) {
         const mentorCheck = await sql`
           SELECT m.id, m.utilizador_id AS mentor_uid,

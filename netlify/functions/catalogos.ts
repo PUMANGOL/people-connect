@@ -10,6 +10,7 @@ import { invalidarColaboradores, invalidarMentores } from './_shared/cache-leitu
  * POST   /api/catalogos/:tipo            { nome }
  * PATCH  /api/catalogos/:tipo/:id        { nome?, activo? }
  * DELETE /api/catalogos/:tipo/:id        desactiva
+ * DELETE /api/catalogos/:tipo/:id?definitivo=1   elimina (409 se ainda estiver em uso)
  *
  * tipo = funcoes | direccoes | categorias
  *
@@ -90,6 +91,18 @@ export default async (req: Request): Promise<Response> => {
       if (!actualizado) return errorResponse('Registo não encontrado', 404);
       if (actualizado === 'duplicado') return errorResponse('Já existe um registo com esse nome', 409);
       return jsonResponse({ data: actualizado });
+    }
+
+    if (req.method === 'DELETE' && url.searchParams.get('definitivo') === '1') {
+      const resultado = await eliminar(tipo, id);
+      if (resultado === null) return errorResponse('Registo não encontrado', 404);
+      if (resultado > 0) {
+        return errorResponse(
+          `Este valor está em uso em ${resultado} registo(s) (colaboradores, trilhos ou admissões). Desactive-o em vez de eliminar.`,
+          409,
+        );
+      }
+      return jsonResponse({ data: { ok: true } });
     }
 
     if (req.method === 'DELETE') {
@@ -234,6 +247,50 @@ async function desactivar(tipo: Tipo, id: string): Promise<boolean> {
   }
   const rows = await sql`UPDATE categorias_onboarding SET activo = false WHERE id = ${id} RETURNING id`;
   return rows.length > 0;
+}
+
+/**
+ * Apaga o valor do catálogo. Os registos guardam o texto (sem chave estrangeira),
+ * por isso só se apaga se nenhum colaborador, trilho ou processo de admissão o usar.
+ * Devolve null se não existir, o número de usos se estiver em uso, 0 se apagou.
+ */
+async function eliminar(tipo: Tipo, id: string): Promise<number | null> {
+  if (tipo === 'funcoes') {
+    const atual = await sql`SELECT nome FROM funcoes WHERE id = ${id}`;
+    if (!atual.length) return null;
+    const v = String(atual[0].nome);
+    const usos = await sql`
+      SELECT (SELECT COUNT(*) FROM colaboradores WHERE funcao = ${v})
+           + (SELECT COUNT(*) FROM trilhos_onboarding WHERE funcao = ${v})
+           + (SELECT COUNT(*) FROM processos_admissao WHERE funcao = ${v}) AS n
+    `;
+    if (Number(usos[0].n) > 0) return Number(usos[0].n);
+    await sql`DELETE FROM funcoes WHERE id = ${id}`;
+    return 0;
+  }
+  if (tipo === 'direccoes') {
+    const atual = await sql`SELECT nome FROM direccoes WHERE id = ${id}`;
+    if (!atual.length) return null;
+    const v = String(atual[0].nome);
+    const usos = await sql`
+      SELECT (SELECT COUNT(*) FROM colaboradores WHERE direccao = ${v})
+           + (SELECT COUNT(*) FROM processos_admissao WHERE direccao = ${v}) AS n
+    `;
+    if (Number(usos[0].n) > 0) return Number(usos[0].n);
+    await sql`DELETE FROM direccoes WHERE id = ${id}`;
+    return 0;
+  }
+  const atual = await sql`SELECT slug FROM categorias_onboarding WHERE id = ${id}`;
+  if (!atual.length) return null;
+  const v = String(atual[0].slug);
+  const usos = await sql`
+    SELECT (SELECT COUNT(*) FROM colaboradores WHERE categoria = ${v})
+         + (SELECT COUNT(*) FROM trilhos_onboarding WHERE categoria = ${v})
+         + (SELECT COUNT(*) FROM processos_admissao WHERE categoria = ${v}) AS n
+  `;
+  if (Number(usos[0].n) > 0) return Number(usos[0].n);
+  await sql`DELETE FROM categorias_onboarding WHERE id = ${id}`;
+  return 0;
 }
 
 export const config: Config = {

@@ -29,7 +29,6 @@ export type OperacaoPapel =
   | 'remover_mentor'
   | 'remover_mentorado'
   | 'mentorado_para_colaborador'
-  | 'colaborador_para_mentor'
   | 'mentor_para_colaborador';
 
 function data<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
@@ -37,7 +36,8 @@ function data<T>(p: Promise<{ data: { data: T } }>): Promise<T> {
 }
 
 export const utilizadoresService = {
-  list: () => data<UtilizadorRow[]>(apiClient.get('/utilizadores')),
+  /** `silencioso`: usado em dropdowns de modais — não mostra o loader global. */
+  list: (silencioso = false) => data<UtilizadorRow[]>(apiClient.get('/utilizadores', { silencioso })),
   /** Promove a administrador (`true`) ou retira (`false` — volta a mentor ou colaborador). */
   setAdmin: (id: string, admin: boolean) =>
     data<{ id: string; perfil: UtilizadorRow['perfil'] }>(apiClient.patch(`/utilizadores/${id}`, { admin })),

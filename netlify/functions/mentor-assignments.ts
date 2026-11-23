@@ -1,14 +1,14 @@
 import type { Config } from './_shared/route-config';
 import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from './_shared/db';
 import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
-import { notificarMentorAtribuido } from './_shared/mentor-access';
+import { mentorDoUtilizador, notificarMentorAtribuido } from './_shared/mentor-access';
 import { reflectirGrupoDoMentor } from './_shared/controlo-acesso';
 import { invalidarMentores } from './_shared/cache-leitura';
 
 /**
  * Atribuições Mentor ↔ Colaborador (admin apenas).
  *
- * POST /api/mentor-assignments             — { colaborador_id, mentor_id }
+ * POST /api/mentor-assignments             — { colaborador_id, mentor_utilizador_id }
  * GET  /api/mentor-assignments/:colaboradorId — histórico + atribuição activa
  * DELETE /api/mentor-assignments/:id        — termina a atribuição activa (soft)
  */
@@ -30,7 +30,7 @@ export default async (req: Request): Promise<Response> => {
     if (method === 'GET' && prev === 'mentor-assignments') {
       const colaboradorId = last;
       const rows = await sql`
-        SELECT ma.id, ma.colaborador_id, ma.mentor_id, ma.activo,
+        SELECT ma.id, ma.colaborador_id, ma.mentor_id, m.utilizador_id AS mentor_utilizador_id, ma.activo,
                ma.atribuido_em, ma.atribuido_por, ma.terminado_em, ma.motivo_termino,
                COALESCE(NULLIF(btrim(m.nome), ''), u.nome) AS mentor_nome,
                COALESCE(NULLIF(btrim(m.email), ''), u.email) AS mentor_email,
@@ -52,10 +52,17 @@ export default async (req: Request): Promise<Response> => {
     // POST /api/mentor-assignments
     if (method === 'POST' && last === 'mentor-assignments') {
       const body = await req.json();
-      const { colaborador_id, mentor_id } = body;
-      if (!colaborador_id || !mentor_id) {
-        return errorResponse('colaborador_id e mentor_id obrigatórios', 400);
+      const { colaborador_id, mentor_utilizador_id } = body;
+      if (!colaborador_id || !mentor_utilizador_id) {
+        return errorResponse('colaborador_id e mentor_utilizador_id obrigatórios', 400);
       }
+      const colabUser = await sql`SELECT utilizador_id FROM colaboradores WHERE id = ${colaborador_id}`;
+      if (colabUser[0]?.utilizador_id === mentor_utilizador_id) {
+        return errorResponse('O colaborador não pode ser o próprio mentor', 400);
+      }
+      // O mentor é um utilizador existente; a ficha em `mentors` é criada aqui.
+      const mentor_id = await mentorDoUtilizador(mentor_utilizador_id);
+      if (!mentor_id) return errorResponse('Utilizador não encontrado ou inactivo', 404);
 
       // Verifica que o mentor existe e está activo
       const mentor = await sql`

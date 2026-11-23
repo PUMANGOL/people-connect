@@ -75,6 +75,8 @@ export interface MentorAssignment {
   id: string;
   colaborador_id: string;
   mentor_id: string;
+  /** Utilizador que é o mentor (o mentor é sempre um utilizador existente). */
+  mentor_utilizador_id?: string | null;
   mentor_nome?: string;
   mentor_email?: string | null;
   mentor_departamento?: string | null;

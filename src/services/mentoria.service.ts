@@ -16,7 +16,7 @@ export const mentorsService = {
   list: (silencioso = false) => data<Array<Mentor & { nome: string; email: string; departamento: string }>>(
     apiClient.get('/mentors', { silencioso }),
   ),
-  create: (p: { nome: string; email?: string; departamento: string; categorias_suportadas?: CategoriaTrilho[]; bio?: string; como_mentor?: boolean }) =>
+  create: (p: { nome: string; email?: string; departamento: string; categorias_suportadas?: CategoriaTrilho[]; bio?: string }) =>
     data<{ mentor: Mentor; credenciais: { email: string; password: string } | null }>(
       apiClient.post('/mentors', p),
     ),
@@ -31,7 +31,7 @@ export const mentorsService = {
 export const assignmentsService = {
   list: (colaboradorId: string) =>
     data<MentorAssignment[]>(apiClient.get(`/mentor-assignments/${colaboradorId}`)),
-  create: (payload: { colaborador_id: string; mentor_id: string }) =>
+  create: (payload: { colaborador_id: string; mentor_utilizador_id: string }) =>
     data<MentorAssignment & { convite_mentor?: 'enviado' | 'ja_tinha_acesso' | 'sem_email' | 'falhou' }>(
       apiClient.post('/mentor-assignments', payload),
     ),

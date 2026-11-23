@@ -71,9 +71,10 @@ export default async (req: Request): Promise<Response> => {
         'remover_mentor',
         'remover_mentorado',
         'mentorado_para_colaborador',
-        'colaborador_para_mentor',
         'mentor_para_colaborador',
       ];
+      // Não há "passar a mentor": um utilizador só passa a mentor quando é escolhido
+      // na atribuição a um novo colaborador (POST /api/mentor-assignments).
       if (!permitidas.includes(operacao)) return errorResponse('Operação de papel inválida', 400);
 
       const alvo = await sql`
@@ -110,10 +111,6 @@ export default async (req: Request): Promise<Response> => {
       if (operacao === 'mentorado_para_colaborador' && perfil !== 'novo_colaborador') {
         return errorResponse('Só um mentorado pode passar a colaborador.', 409);
       }
-      if (operacao === 'colaborador_para_mentor') {
-        if (perfil === 'novo_colaborador') return errorResponse('Passa primeiro o mentorado a colaborador.', 409);
-        if (eMentor) return errorResponse('Esta pessoa já é mentor.', 409);
-      }
 
       if (operacao === 'remover_mentor' || operacao === 'mentor_para_colaborador') {
         await terminarAtribuicoesComoMentor(id, user, 'Deixou de ser mentor');
@@ -124,7 +121,7 @@ export default async (req: Request): Promise<Response> => {
           ? 'Passou a colaborador'
           : 'Deixou de ter mentor');
       }
-      if (operacao === 'mentorado_para_colaborador' || operacao === 'mentor_para_colaborador' || operacao === 'colaborador_para_mentor') {
+      if (operacao === 'mentorado_para_colaborador' || operacao === 'mentor_para_colaborador') {
         await garantirFichaMentor(id);
       }
       if (operacao === 'mentorado_para_colaborador' || operacao === 'mentor_para_colaborador') {
@@ -133,11 +130,6 @@ export default async (req: Request): Promise<Response> => {
         }
         await definirMembroGrupo(id, 'mentorados', false);
         await definirMembroGrupo(id, 'colaboradores', true);
-      }
-      if (operacao === 'colaborador_para_mentor') {
-        await definirMembroGrupo(id, 'colaboradores', true);
-        await definirMembroGrupo(id, 'mentores', true);
-        await definirMembroGrupo(id, 'mentorados', false);
       }
 
       const actualizado = await sql`SELECT perfil::text AS perfil FROM utilizadores WHERE id = ${id}`;

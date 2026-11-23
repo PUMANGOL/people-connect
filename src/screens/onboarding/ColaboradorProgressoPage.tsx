@@ -13,13 +13,14 @@ import { Dialog, ConfirmDialog } from '@/src/components/ui/dialog';
 import { Select, FormField, Input, Textarea } from '@/src/components/ui/input';
 import { DateInput } from '@/src/components/ui/date-time-picker';
 import { colaboradoresService, submissoesService, type SubmissaoItem, type ColaboradorRow } from '@/src/services/onboarding-v2.service';
-import { assignmentsService, mentorsService, colaboradorFeedbackService, mentorPortalService, type EtapaMentor, type ChecklistItemProgresso } from '@/src/services/mentoria.service';
+import { assignmentsService, colaboradorFeedbackService, mentorPortalService, type EtapaMentor, type ChecklistItemProgresso } from '@/src/services/mentoria.service';
 import { MentorFichaCampos } from '@/src/components/MentorFichaCampos';
 import { DocumentosEtapa } from '@/src/components/onboarding/DocumentosEtapa';
 import { anexosService, type DocumentoPedido, type EtapaAnexo } from '@/src/services/anexos.service';
 import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { tempoExperiencia } from '@/src/lib/tempo-experiencia';
-import type { MentorAssignment, Mentor, ColaboradorFeedback } from '@/lib/types';
+import type { MentorAssignment, ColaboradorFeedback } from '@/lib/types';
+import { useCandidatosMentor } from '@/src/hooks/use-candidatos-mentor';
 import { MOMENTOS_AVALIACAO, CLASSIFICACOES_GLOBAIS_FEEDBACK, ESTADOS_ETAPA_V3, ESCALA_QUALITATIVA_FEEDBACK, ESCALA_SIM_PARCIAL_NAO, ESCALA_ELEVADO_MEDIO_BAIXO } from '@/lib/avaliacao-schemas';
 import { exportarFeedbackColaboradorPDF } from '@/src/lib/pdf-mentoria';
 import { toast } from '@/src/store/ui.store';
@@ -933,21 +934,12 @@ function AtribuirMentorModal({
   onClose: () => void;
   onDone: () => void;
 }) {
-  const [mentores, setMentores] = useState<Mentor[]>([]);
+  const { candidatos, loading } = useCandidatosMentor();
   const [mentorId, setMentorId] = useState('');
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    mentorsService
-      .list()
-      .then((rows) => setMentores(rows.filter((m) => m.activo && m.nome)))
-      .catch(() => setMentores([]))
-      .finally(() => setLoading(false));
-  }, []);
-
-  const opcoes = mentores.filter((m) => m.id !== assignmentActivo?.mentor_id);
-  const mentorEscolhido = mentores.find((m) => m.id === mentorId);
+  const opcoes = candidatos.filter((m) => m.utilizador_id !== assignmentActivo?.mentor_utilizador_id);
+  const mentorEscolhido = candidatos.find((m) => m.utilizador_id === mentorId);
 
   async function submit() {
     if (!mentorId) {
@@ -956,7 +948,7 @@ function AtribuirMentorModal({
     }
     setSaving(true);
     try {
-      const created = await assignmentsService.create({ colaborador_id: colaboradorId, mentor_id: mentorId });
+      const created = await assignmentsService.create({ colaborador_id: colaboradorId, mentor_utilizador_id: mentorId });
       const detalheConvite = created.convite_mentor === 'enviado'
         ? 'Enviámos um email para o mentor definir a password e entrar no painel.'
         : created.convite_mentor === 'sem_email'
@@ -986,7 +978,7 @@ function AtribuirMentorModal({
       <p className="mb-4 text-sm text-navy-500">
         {assignmentActivo
           ? 'A atribuição actual será terminada e substituída pelo novo mentor.'
-          : 'Selecciona o mentor que vai acompanhar este colaborador.'}
+          : 'Selecciona, na lista de utilizadores, quem vai acompanhar este colaborador. Passa a constar da lista de mentores.'}
       </p>
 
       {assignmentActivo && (
@@ -1000,20 +992,20 @@ function AtribuirMentorModal({
         required
         hint={
           loading
-            ? 'A carregar mentores...'
+            ? 'A carregar utilizadores...'
             : opcoes.length === 0
-              ? 'Não há outro nome na tabela de mentores.'
+              ? 'Não há outro utilizador activo para escolher.'
               : undefined
         }
       >
         <SearchableSelect
           options={opcoes.map((m) => ({
-            value: m.id,
+            value: m.utilizador_id,
             label: m.nome,
-            hint: tempoExperiencia(m.data_inicio_contrato) ?? undefined,
+            hint: [m.email, tempoExperiencia(m.data_inicio_contrato)].filter(Boolean).join(' · ') || undefined,
           }))}
           placeholder={loading ? 'A carregar...' : 'Seleccionar mentor'}
-          searchPlaceholder="Pesquisar nome..."
+          searchPlaceholder="Pesquisar nome ou email..."
           menuClassName="max-h-80"
           value={mentorId}
           onChange={setMentorId}

@@ -14,12 +14,11 @@ import { useCatalogo } from '@/src/hooks/use-catalogo';
 import { somarDias } from '@/src/lib/datas';
 import type { Colaborador } from '@/lib/types';
 import { colaboradoresService, trilhosService, type Trilho, type Credenciais } from '@/src/services/onboarding-v2.service';
-import { mentorsService } from '@/src/services/mentoria.service';
+import { useCandidatosMentor } from '@/src/hooks/use-candidatos-mentor';
 import { MentorFichaCampos } from '@/src/components/MentorFichaCampos';
 import { CredenciaisDialog } from '@/src/components/shared/CredenciaisDialog';
 import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { tempoExperiencia } from '@/src/lib/tempo-experiencia';
-import type { Mentor } from '@/lib/types';
 import { ITENS_POR_PAGINA, Paginacao, juntarOpcoes } from '@/src/components/ui/paginacao';
 import { motion } from 'motion/react';
 import { staggerContainer, staggerItem } from '@/src/lib/animations';
@@ -305,27 +304,19 @@ export default function Onboarding() {
 
 function CreateColaboradorModal({ onClose, onCreated }: { onClose: () => void; onCreated: (cred: Credenciais | null) => void }) {
   const { funcaoOptions, direccaoOptions, categoriaOptions } = useCatalogo();
-  const [form, setForm] = useState({ nome: '', funcao: '', direccao: '', categoria: 'tecnicos', data_admissao: new Date().toISOString().slice(0, 10), email: '', mentor_id: '' });
+  const [form, setForm] = useState({ nome: '', funcao: '', direccao: '', categoria: 'tecnicos', data_admissao: new Date().toISOString().slice(0, 10), email: '', mentor_utilizador_id: '' });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
-  const [mentores, setMentores] = useState<Mentor[]>([]);
-  const [loadingMentores, setLoadingMentores] = useState(true);
+  const { candidatos: mentores, loading: loadingMentores } = useCandidatosMentor();
 
-  useEffect(() => {
-    mentorsService.list(true)
-      .then((rows) => setMentores(rows.filter((m) => m.activo && m.nome)))
-      .catch(() => setMentores([]))
-      .finally(() => setLoadingMentores(false));
-  }, []);
-
-  const mentorEscolhido = mentores.find((m) => m.id === form.mentor_id);
+  const mentorEscolhido = mentores.find((m) => m.utilizador_id === form.mentor_utilizador_id);
 
   async function submit() {
     const errs: Record<string, string> = {};
     if (!form.nome.trim()) errs.nome = 'Obrigatório';
     if (!form.funcao.trim()) errs.funcao = 'Obrigatório';
     if (!form.direccao) errs.direccao = 'Obrigatório';
-    if (!form.mentor_id) errs.mentor_id = 'Obrigatório — a mentoria é parte do processo Pumangol';
+    if (!form.mentor_utilizador_id) errs.mentor_utilizador_id = 'Obrigatório — a mentoria é parte do processo Pumangol';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     setSaving(true);
@@ -333,7 +324,7 @@ function CreateColaboradorModal({ onClose, onCreated }: { onClose: () => void; o
       const { credenciais } = await colaboradoresService.create({
         nome: form.nome, funcao: form.funcao, direccao: form.direccao,
         data_admissao: form.data_admissao, categoria: form.categoria, email: form.email || undefined,
-        mentor_id: form.mentor_id,
+        mentor_utilizador_id: form.mentor_utilizador_id,
       });
       toast.success('Colaborador criado', 'Mentor atribuído em simultâneo.');
       onCreated(credenciais);
@@ -383,26 +374,26 @@ function CreateColaboradorModal({ onClose, onCreated }: { onClose: () => void; o
         <FormField
           label="Mentor"
           required
-          error={errors.mentor_id}
+          error={errors.mentor_utilizador_id}
           hint={
             loadingMentores
-              ? 'A carregar mentores...'
+              ? 'A carregar utilizadores...'
               : mentores.length === 0
-                ? 'Ainda não há nomes na tabela de mentores.'
-                : undefined
+                ? 'Não há utilizadores activos para escolher.'
+                : 'Escolhe um utilizador existente. Passa a constar da lista de mentores.'
           }
         >
           <SearchableSelect
             options={mentores.map((m) => ({
-              value: m.id,
+              value: m.utilizador_id,
               label: m.nome,
-              hint: tempoExperiencia(m.data_inicio_contrato) ?? undefined,
+              hint: [m.email, tempoExperiencia(m.data_inicio_contrato)].filter(Boolean).join(' · ') || undefined,
             }))}
             placeholder={loadingMentores ? 'A carregar...' : 'Seleccionar mentor'}
             searchPlaceholder="Pesquisar nome..."
-            value={form.mentor_id}
-            onChange={(v) => setForm((f) => ({ ...f, mentor_id: v }))}
-            error={errors.mentor_id}
+            value={form.mentor_utilizador_id}
+            onChange={(v) => setForm((f) => ({ ...f, mentor_utilizador_id: v }))}
+            error={errors.mentor_utilizador_id}
             disabled={loadingMentores || mentores.length === 0}
           />
         </FormField>

@@ -45,4 +45,7 @@ export const catalogosService = {
     data<CatalogoFuncao | CatalogoDireccao | CatalogoCategoria>(apiClient.patch(`/catalogos/${tipo}/${id}`, payload)),
   desactivar: (tipo: TipoCatalogo, id: string) =>
     data<{ ok: boolean }>(apiClient.delete(`/catalogos/${tipo}/${id}`)),
+  /** Apaga de vez. Falha (409) se o valor ainda estiver em uso. */
+  eliminar: (tipo: TipoCatalogo, id: string) =>
+    data<{ ok: boolean }>(apiClient.delete(`/catalogos/${tipo}/${id}`, { params: { definitivo: 1 } })),
 };

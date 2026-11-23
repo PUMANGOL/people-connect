@@ -38,11 +38,6 @@ const OPERACOES: { id: OperacaoPapel; label: string; descricao: string }[] = [
     descricao: 'Sai do grupo Mentorados e passa para Colaboradores. Deixa de estar em acompanhamento.',
   },
   {
-    id: 'colaborador_para_mentor',
-    label: 'Passar a mentor',
-    descricao: 'Entra no grupo Mentores e passa a ver o portal, além do acesso de colaborador.',
-  },
-  {
     id: 'mentor_para_colaborador',
     label: 'Passar a colaborador simples',
     descricao: 'Sai do grupo Mentores, as atribuições terminam e fica só como colaborador.',
@@ -70,7 +65,6 @@ function operacoesDe(pessoa: UtilizadorRow): OperacaoPapel[] {
   if (mentor) ids.push('remover_mentor', 'mentor_para_colaborador');
   if (mentorado && ligado(pessoa.tem_mentor)) ids.push('remover_mentorado');
   if (mentorado) ids.push('mentorado_para_colaborador');
-  if (!mentor && !mentorado) ids.push('colaborador_para_mentor');
   return ids;
 }
 

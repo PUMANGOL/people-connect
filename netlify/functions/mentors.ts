@@ -11,7 +11,9 @@ import { emCache, invalidarMentores, TAG_MENTORES } from './_shared/cache-leitur
  * Mentores — CRUD (admin apenas) + listagem para dropdowns.
  *
  * GET    /api/mentors                          — lista mentores (admin/mentor podem consultar)
- * POST   /api/mentors                          — cria conta de utilizador com perfil mentor + linha em mentors
+ * POST   /api/mentors                          — cria colaborador no directório (conta + linha em mentors).
+ *                                                 Não torna ninguém mentor: isso acontece só na atribuição
+ *                                                 a um novo colaborador (POST /api/mentor-assignments).
  * PATCH  /api/mentors/:id                      — actualiza mentor (activo/bio/categorias)
  * POST   /api/mentors/:id/acesso               — cria a conta (se faltar) e envia convite para definir password
  * DELETE /api/mentors/:id                      — desactiva mentor (soft — nunca apagar por integridade)
@@ -130,8 +132,8 @@ export default async (req: Request): Promise<Response> => {
         : ['gestao', 'tecnicos'];
 
       const mentor = await sql`
-        INSERT INTO mentors (utilizador_id, categorias_suportadas, bio, activo)
-        VALUES (${utilizadorId}, ${cats}, ${bio ?? null}, true)
+        INSERT INTO mentors (utilizador_id, nome, email, departamento, categorias_suportadas, bio, activo)
+        VALUES (${utilizadorId}, ${nome}, ${email}, ${departamento}, ${cats}, ${bio ?? null}, true)
         ON CONFLICT (utilizador_id) DO UPDATE SET
           categorias_suportadas = EXCLUDED.categorias_suportadas,
           bio = COALESCE(EXCLUDED.bio, mentors.bio),
@@ -147,7 +149,6 @@ export default async (req: Request): Promise<Response> => {
 
       await definirMembroGrupo(utilizadorId, 'colaboradores', true);
       await definirMembroGrupo(utilizadorId, 'mentorados', false);
-      if (body.como_mentor === true) await definirMembroGrupo(utilizadorId, 'mentores', true);
 
       invalidarMentores();
       return jsonResponse({

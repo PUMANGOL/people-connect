@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, Pencil, Power, Search, Tags } from 'lucide-react';
+import { Plus, Pencil, Power, Search, Tags, Trash2 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Input, Select } from '@/src/components/ui/input';
 import { Paginacao, paginar } from '@/src/components/ui/paginacao';
 import { Badge } from '@/src/components/ui/badge';
-import { Dialog } from '@/src/components/ui/dialog';
+import { Dialog, ConfirmDialog } from '@/src/components/ui/dialog';
 import { EmptyState } from '@/src/components/ui/card';
 import { SkeletonList } from '@/src/components/ui/skeleton';
 import { toast } from '@/src/store';
@@ -35,6 +35,8 @@ export default function CatalogosPage() {
   const [busca, setBusca] = useState('');
   const [estado, setEstado] = useState('');
   const [pagina, setPagina] = useState(0);
+  const [aEliminar, setAEliminar] = useState<{ id: string; nome: string } | null>(null);
+  const [eliminando, setEliminando] = useState(false);
 
   const carregar = useCallback(() => {
     setLoading(true);
@@ -81,6 +83,22 @@ export default function CatalogosPage() {
       carregar();
     } catch {
       toast.error('Não foi possível alterar o estado');
+    }
+  }
+
+  async function eliminar() {
+    if (!aEliminar) return;
+    setEliminando(true);
+    try {
+      await catalogosService.eliminar(aba, aEliminar.id);
+      toast.success('Registo eliminado');
+      setAEliminar(null);
+      carregar();
+    } catch (err) {
+      const resp = (err as { response?: { data?: { error?: string; message?: string } } }).response;
+      toast.error('Não foi possível eliminar', resp?.data?.error ?? resp?.data?.message ?? 'Tente novamente.');
+    } finally {
+      setEliminando(false);
     }
   }
 
@@ -168,6 +186,7 @@ export default function CatalogosPage() {
               activo={item.activo}
               onEdit={() => setEditando({ id: item.id, nome: item.nome })}
               onToggle={() => alternar(item.id, item.activo)}
+              onDelete={() => setAEliminar({ id: item.id, nome: item.nome })}
             />
           ))}
           <Paginacao
@@ -178,6 +197,17 @@ export default function CatalogosPage() {
           />
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!aEliminar}
+        onClose={() => !eliminando && setAEliminar(null)}
+        onConfirm={eliminar}
+        title="Eliminar registo?"
+        description={`"${aEliminar?.nome ?? ''}" deixa de existir nesta lista. Só é possível se não estiver em uso por colaboradores, trilhos ou admissões; nesse caso, desactive-o.`}
+        confirmLabel="Eliminar"
+        destructive
+        loading={eliminando}
+      />
 
       {editando && (
         <Dialog open onClose={() => setEditando(null)}>
@@ -205,13 +235,14 @@ function extraDe(aba: Aba, item: CatalogoFuncao | CatalogoDireccao | CatalogoCat
 }
 
 function Linha({
-  nome, extra, activo, onEdit, onToggle,
+  nome, extra, activo, onEdit, onToggle, onDelete,
 }: {
   nome: string;
   extra: string | null;
   activo: boolean;
   onEdit: () => void;
   onToggle: () => void;
+  onDelete: () => void;
 }) {
   return (
     <div className={cn('flex items-center gap-3 rounded-xl border bg-white p-4', activo ? 'border-navy-100' : 'border-navy-100 opacity-60')}>
@@ -225,6 +256,9 @@ function Linha({
       </button>
       <button type="button" onClick={onToggle} className="rounded-md p-1.5 text-navy-400 hover:bg-navy-50 hover:text-navy-700" aria-label={activo ? 'Desactivar' : 'Activar'}>
         <Power className="h-4 w-4" />
+      </button>
+      <button type="button" onClick={onDelete} title="Eliminar" className="rounded-md p-1.5 text-error-400 hover:bg-error-50 hover:text-error-600" aria-label="Eliminar">
+        <Trash2 className="h-4 w-4" />
       </button>
     </div>
   );

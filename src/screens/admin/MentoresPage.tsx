@@ -146,16 +146,20 @@ export default function MentoresPage({ modo = 'mentores' }: { modo?: 'mentores' 
         <div>
           <h1 className="text-2xl font-bold text-navy-800">{soMentores ? 'Mentores' : 'Colaboradores'}</h1>
           <p className="mt-1 text-sm text-navy-500">
-            {rows.length} {soMentores ? 'mentor(es) com mentorados ou no grupo Mentores.' : 'colaborador(es) no directório.'}
+            {soMentores
+              ? `${rows.length} mentor(es). Um utilizador passa a mentor quando é escolhido na atribuição a um novo colaborador.`
+              : `${rows.length} colaborador(es) no directório.`}
           </p>
         </div>
-        <Button
-          variant="primary"
-          leftIcon={<Plus className="h-4 w-4" />}
-          onClick={() => setShowCreate(true)}
-        >
-          {soMentores ? 'Novo mentor' : 'Novo colaborador'}
-        </Button>
+        {!soMentores && (
+          <Button
+            variant="primary"
+            leftIcon={<Plus className="h-4 w-4" />}
+            onClick={() => setShowCreate(true)}
+          >
+            Novo colaborador
+          </Button>
+        )}
       </motion.div>
 
       <motion.div variants={staggerItem} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
@@ -183,13 +187,13 @@ export default function MentoresPage({ modo = 'mentores' }: { modo?: 'mentores' 
             description={
               rows.length === 0
                 ? soMentores
-                  ? 'Ainda não há mentores com mentorados. Cria um mentor ou passa um colaborador a mentor em Utilizadores.'
+                  ? 'Ainda não há mentores. Atribui um mentor a um novo colaborador, escolhendo-o da lista de utilizadores.'
                   : 'Cria o primeiro colaborador. A conta de login é gerada automaticamente.'
                 : 'Ajusta a pesquisa.'
             }
             action={
-              rows.length === 0
-                ? { label: soMentores ? 'Novo mentor' : 'Novo colaborador', onClick: () => setShowCreate(true) }
+              rows.length === 0 && !soMentores
+                ? { label: 'Novo colaborador', onClick: () => setShowCreate(true) }
                 : undefined
             }
           />
@@ -271,9 +275,8 @@ export default function MentoresPage({ modo = 'mentores' }: { modo?: 'mentores' 
         )}
       </motion.div>
 
-      {showCreate && (
+      {showCreate && !soMentores && (
         <MentorFormModal
-          comoMentor={soMentores}
           onClose={() => setShowCreate(false)}
           onCreated={(cred) => {
             setShowCreate(false);
@@ -365,7 +368,6 @@ function MentorFormModal({
           email: email.trim() || undefined,
           departamento,
           bio: bio || undefined,
-          como_mentor: comoMentor,
         });
         toast.success('Mentor criado');
         onCreated(credenciais);
