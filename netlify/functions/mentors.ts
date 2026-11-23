@@ -4,6 +4,7 @@ import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from
 import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
 import { EMAIL_DOMINIO } from '@/lib/constants';
 import { garantirAcessoMentor } from './_shared/mentor-access';
+import { PASSWORD_INICIAL } from './_shared/password-inicial';
 import { definirMembroGrupo } from './_shared/controlo-acesso';
 import { emCache, invalidarMentores, TAG_MENTORES } from './_shared/cache-leitura';
 
@@ -18,13 +19,6 @@ import { emCache, invalidarMentores, TAG_MENTORES } from './_shared/cache-leitur
  * POST   /api/mentors/:id/acesso               — cria a conta (se faltar) e envia convite para definir password
  * DELETE /api/mentors/:id                      — desactiva mentor (soft — nunca apagar por integridade)
  */
-
-function randomPassword(n = 12): string {
-  const alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
-  let out = '';
-  for (let i = 0; i < n; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
-}
 
 function slugEmail(nome: string): string {
   const norm = nome.normalize('NFKD').replace(/[^\p{L}\s]/gu, '').trim().toLowerCase();
@@ -86,7 +80,7 @@ export default async (req: Request): Promise<Response> => {
       const email = (typeof emailIn === 'string' && emailIn.trim())
         ? emailIn.trim().toLowerCase()
         : slugEmail(nome);
-      const password = randomPassword();
+      const password = PASSWORD_INICIAL;
 
       // Verifica/cria utilizador
       const existente = await sql`SELECT id, password_hash FROM utilizadores WHERE email = ${email}`;

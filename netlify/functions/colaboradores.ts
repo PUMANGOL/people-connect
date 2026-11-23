@@ -2,6 +2,7 @@ import type { Config } from './_shared/route-config';
 import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from './_shared/db';
 import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
 import { mentorDoUtilizador, notificarMentorAtribuido } from './_shared/mentor-access';
+import { PASSWORD_INICIAL } from './_shared/password-inicial';
 import { reflectirGrupoDoMentor } from './_shared/controlo-acesso';
 import { formatarAnexo, lerDocumentosPedidos } from './_shared/anexos';
 import { emCache, invalidarColaboradores, invalidarMentores } from './_shared/cache-leitura';
@@ -72,17 +73,13 @@ function datasDasEtapas(
   return planos;
 }
 
-function tempPassword(): string {
-  return `Pumangol@${Math.floor(1000 + Math.random() * 9000)}`;
-}
-
 /** Cria (ou reutiliza) a conta de login do colaborador. Devolve credenciais só se nova. */
 async function provisionarConta(nome: string, email: string, departamento: string) {
   const existentes = await sql`SELECT id FROM utilizadores WHERE lower(email) = lower(${email}) LIMIT 1`;
   if (existentes.length) {
     return { utilizadorId: existentes[0].id as string, credenciais: null as null | { email: string; password: string } };
   }
-  const password = tempPassword();
+  const password = PASSWORD_INICIAL;
   const criado = await sql`
     INSERT INTO utilizadores (nome, email, perfil, departamento, estado, password_hash)
     VALUES (${nome}, ${email}, 'novo_colaborador'::perfil_utilizador, ${departamento}, 'activo', crypt(${password}, gen_salt('bf')))
