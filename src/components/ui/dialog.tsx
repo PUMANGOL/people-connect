@@ -9,9 +9,11 @@ interface DialogProps {
   onClose: () => void;
   children: ReactNode;
   className?: string;
+  /** Só fecha pelo botão de fechar (ou Cancelar): ignora o clique fora e a tecla Escape. */
+  fecharSoNoBotao?: boolean;
 }
 
-function Dialog({ open, onClose, children, className }: DialogProps) {
+function Dialog({ open, onClose, children, className, fecharSoNoBotao = false }: DialogProps) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -27,9 +29,9 @@ function Dialog({ open, onClose, children, className }: DialogProps) {
     function handleKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
     }
-    if (open) window.addEventListener('keydown', handleKey);
+    if (open && !fecharSoNoBotao) window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [open, onClose]);
+  }, [open, onClose, fecharSoNoBotao]);
 
   if (!open) return null;
 
@@ -38,7 +40,7 @@ function Dialog({ open, onClose, children, className }: DialogProps) {
     // p-4: margem à volta do modal; o conteúdo nunca passa a altura do ecrã e rola por dentro
     // (sem isto, em ecrãs baixos o topo ficava cortado e inacessível).
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-[rgb(15_23_42/0.48)] animate-in fade-in-0 duration-200" onClick={onClose} />
+      <div className="fixed inset-0 bg-[rgb(15_23_42/0.48)] animate-in fade-in-0 duration-200" onClick={fecharSoNoBotao ? undefined : onClose} />
       <div
         ref={ref}
         className={cn(

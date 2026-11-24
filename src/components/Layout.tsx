@@ -33,6 +33,7 @@ export function Layout() {
           || (atual.funcao ?? null) !== (user.funcao ?? null)
           || (atual.departamento ?? null) !== (user.departamento ?? null)
           || atual.is_dev !== user.is_dev
+          || Boolean(atual.password_temporaria) !== Boolean(user.password_temporaria)
           || JSON.stringify(atual.paginas ?? []) !== JSON.stringify(user.paginas ?? [])
         ) {
           setUser({ ...user, ...atual });

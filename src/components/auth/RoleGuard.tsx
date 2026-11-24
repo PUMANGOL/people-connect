@@ -31,6 +31,11 @@ export function RoleGuard({ roles, children, redirectTo, fallback }: RoleGuardPr
     return <Navigate to={redirectTo ?? ROUTES.LOGIN} replace />;
   }
 
+  // Palavra-passe inicial: nada abre antes de a alterar.
+  if (user?.password_temporaria) {
+    return <Navigate to={ROUTES.ALTERAR_PASSWORD} replace />;
+  }
+
   const pagina = user?.paginas?.length
     ? paginaMaisEspecifica(location.pathname, user.paginas)
     : undefined;

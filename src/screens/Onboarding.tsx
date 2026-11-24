@@ -336,27 +336,35 @@ function CreateColaboradorModal({ onClose, onCreated }: { onClose: () => void; o
   }
 
   return (
-    <Dialog open onClose={onClose} className="max-w-lg">
+    <Dialog open onClose={onClose} className="max-w-3xl">
       <h2 className="mb-1 text-lg font-semibold text-navy-800">Novo Colaborador</h2>
       <p className="mb-6 text-sm text-navy-400">Cria o registo, a conta de acesso e atribui o mentor.</p>
       <div className="space-y-4">
         <FormField label="Nome Completo" required error={errors.nome}>
           <Input value={form.nome} onChange={(e) => setForm((f) => ({ ...f, nome: e.target.value }))} error={errors.nome} />
         </FormField>
-        <div className="grid grid-cols-2 gap-4">
-          <FormField label="Função" required error={errors.funcao}>
-            <Select
-              options={funcaoOptions}
-              placeholder={funcaoOptions.length ? 'Seleccionar' : 'Sem funções — crie-as no menu'}
-              value={form.funcao}
-              onChange={(v) => setForm((f) => ({ ...f, funcao: v }))}
-              error={errors.funcao}
-            />
-          </FormField>
-          <FormField label="Direcção" required error={errors.direccao}>
-            <Select options={direccaoOptions} placeholder="Seleccionar" value={form.direccao} onChange={(v) => setForm((f) => ({ ...f, direccao: v }))} error={errors.direccao} />
-          </FormField>
-        </div>
+        <FormField label="Função" required error={errors.funcao}>
+          <SearchableSelect
+            options={funcaoOptions}
+            placeholder={funcaoOptions.length ? 'Seleccionar função' : 'Sem funções — crie-as no menu'}
+            searchPlaceholder="Pesquisar função..."
+            menuClassName="max-h-72"
+            value={form.funcao}
+            onChange={(v) => setForm((f) => ({ ...f, funcao: v }))}
+            error={errors.funcao}
+          />
+        </FormField>
+        <FormField label="Direcção" required error={errors.direccao}>
+          <SearchableSelect
+            options={direccaoOptions}
+            placeholder={direccaoOptions.length ? 'Seleccionar direcção' : 'Sem direcções — crie-as no menu'}
+            searchPlaceholder="Pesquisar direcção..."
+            menuClassName="max-h-72"
+            value={form.direccao}
+            onChange={(v) => setForm((f) => ({ ...f, direccao: v }))}
+            error={errors.direccao}
+          />
+        </FormField>
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Categoria">
             <Select
@@ -466,7 +474,7 @@ function AtribuirTrilhoModal({ colaborador, onClose, onDone }: { colaborador: Co
   }
 
   return (
-    <Dialog open onClose={onClose} className="max-w-2xl">
+    <Dialog open onClose={onClose} className="max-w-2xl" fecharSoNoBotao>
       <h2 className="mb-1 text-lg font-semibold text-navy-800">Atribuir Trilho</h2>
       <p className="mb-6 text-sm text-navy-400">Selecciona um trilho para <strong>{colaborador.nome}</strong> e define o início e o fim de cada etapa. O mentor pode alterar estas datas depois.</p>
       <Select

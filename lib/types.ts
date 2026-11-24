@@ -429,6 +429,8 @@ export interface AuthUser {
   processo_id?: string;
   /** Tem perfil de mentor activo (pode acontecer também com rh_admin). */
   is_mentor?: boolean;
+  /** Ainda usa a palavra-passe inicial: tem de a alterar antes de continuar. */
+  password_temporaria?: boolean;
   foto_url?: string | null;
   /** Pertence ao grupo DEV (ou é o administrador que ainda o vai criar). */
   is_dev?: boolean;

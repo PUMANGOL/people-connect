@@ -106,15 +106,16 @@ export default async (req: Request): Promise<Response> => {
                SET perfil = CASE WHEN perfil = 'rh_admin'::perfil_utilizador THEN perfil ELSE 'mentor'::perfil_utilizador END,
                    departamento = COALESCE(NULLIF(departamento, ''), ${departamento}),
                    estado = 'activo',
-                   password_hash = crypt(${password}, gen_salt('bf'))
+                   password_hash = crypt(${password}, gen_salt('bf')),
+                   password_temporaria = true
              WHERE id = ${utilizadorId}
           `;
           entregarCredenciais = true;
         }
       } else {
         const created = await sql`
-          INSERT INTO utilizadores (nome, email, perfil, departamento, estado, password_hash)
-          VALUES (${nome}, ${email}, 'mentor'::perfil_utilizador, ${departamento}, 'activo', crypt(${password}, gen_salt('bf')))
+          INSERT INTO utilizadores (nome, email, perfil, departamento, estado, password_hash, password_temporaria)
+          VALUES (${nome}, ${email}, 'mentor'::perfil_utilizador, ${departamento}, 'activo', crypt(${password}, gen_salt('bf')), true)
           RETURNING id
         `;
         utilizadorId = created[0].id as string;

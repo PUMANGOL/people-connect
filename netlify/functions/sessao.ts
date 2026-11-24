@@ -11,7 +11,7 @@ export default async (req: Request): Promise<Response> => {
   if (req.method !== 'GET') return errorResponse('Método não suportado', 405);
 
   try {
-    const user = await requireAuth(req);
+    const user = await requireAuth(req, { permitirPasswordTemporaria: true });
     // Um admin pode ter também perfil de mentor activo (e mentorados).
     const [mentor, perfil, cargo, acesso] = await Promise.all([
       sql`SELECT 1 FROM mentors WHERE utilizador_id = ${user.id} AND activo = true LIMIT 1`,
@@ -74,6 +74,7 @@ export default async (req: Request): Promise<Response> => {
         funcao,
         departamento,
         is_mentor: mentor.length > 0,
+        password_temporaria: user.passwordTemporaria === true,
         foto_url: urlFicheiro(perfil[0]?.foto_key as string | null | undefined),
         is_dev: acesso.is_dev,
         paginas: acesso.paginas,

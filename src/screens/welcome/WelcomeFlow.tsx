@@ -8,6 +8,7 @@ import { Confetti } from '@/src/components/welcome/Confetti';
 import { MinhaFichaEditor } from '@/src/components/ficha/MinhaFichaEditor';
 import { welcomeService, type WelcomeEstado, type QuizResultadoDetalhe } from '@/src/services/onboarding-v2.service';
 import { useAuthStore } from '@/src/store/auth.store';
+import { BotaoSair } from '@/src/components/auth/BotaoSair';
 import { motion } from 'motion/react';
 import { cn } from '@/lib/utils';
 import { APP_NAME, APP_SLOGAN } from '@/lib/constants';
@@ -179,6 +180,8 @@ export default function WelcomeFlow() {
                 })}
               </ol>
             )}
+
+            <BotaoSair className="text-white/70 hover:bg-white/10 hover:text-white" />
           </div>
         </header>
 

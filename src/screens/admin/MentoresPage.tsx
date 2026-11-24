@@ -5,6 +5,7 @@ import {
 import { motion } from 'motion/react';
 import { Button } from '@/src/components/ui/button';
 import { Input, Select, FormField, Textarea } from '@/src/components/ui/input';
+import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { Badge, Avatar } from '@/src/components/ui/badge';
 import { EmptyState } from '@/src/components/ui/card';
 import { Dialog, ConfirmDialog } from '@/src/components/ui/dialog';
@@ -414,9 +415,11 @@ function MentorFormModal({
             />
           </FormField>
           <FormField label="Direcção / Gabinete" required error={errors.departamento}>
-            <Select
+            <SearchableSelect
               options={direccaoOptions}
-              placeholder="Seleccionar"
+              placeholder="Seleccionar direcção"
+              searchPlaceholder="Pesquisar direcção..."
+              menuClassName="max-h-72"
               value={departamento}
               onChange={setDepartamento}
               error={errors.departamento}

@@ -97,6 +97,8 @@ export const utilizadores = pgTable('utilizadores', {
   estado: text('estado').notNull().default('activo'),
   /** O login compara bcrypt aqui, via pgcrypto. SCHEMA.md descreve a mesma hash em auth_local. */
   passwordHash: text('password_hash'),
+  /** Palavra-passe inicial (fixa): tem de ser alterada antes de usar a plataforma. */
+  passwordTemporaria: boolean('password_temporaria').notNull().default(false),
   createdAt: createdAt(),
 });
 

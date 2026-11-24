@@ -12,6 +12,7 @@ import { NotificacoesLista, useMarcarTodasLidas } from '@/src/components/Notific
 import { PesquisaPessoas } from '@/src/components/PesquisaPessoas';
 import { alternarTema, temaActual } from '@/src/lib/tema';
 import { ROUTES } from '@/lib/constants';
+import { terminarSessao } from '@/src/components/auth/BotaoSair';
 
 /** Função e departamento. O papel de mentor não aparece neste canto. */
 function linhaCargo(funcao?: string | null, departamento?: string | null, role?: string): string {
@@ -230,13 +231,7 @@ export function TopNav() {
                   <button
                     onClick={async () => {
                       setUserMenuOpen(false);
-                      try {
-                        const { logoutMsal, MSAL_CONFIGURED } = await import('@/src/services/msal.service');
-                        if (MSAL_CONFIGURED) await logoutMsal();
-                      } catch {
-                        // ignore
-                      }
-                      logout();
+                      await terminarSessao(logout);
                       navigate('/login');
                     }}
                     className={cn('w-full flex items-center gap-3 px-4 py-2 text-sm text-error-500 hover:bg-error-50 transition-colors')}

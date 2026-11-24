@@ -14,6 +14,8 @@ export interface AuthUser {
   email: string;
   role: AuthRole;
   departamento?: string;
+  /** Ainda usa a palavra-passe inicial: só pode alterá-la (ou sair). */
+  passwordTemporaria?: boolean;
 }
 
 export class AuthError extends Error {
@@ -25,13 +27,22 @@ export class AuthError extends Error {
   }
 }
 
+export const MSG_PASSWORD_TEMPORARIA = 'Altere a palavra-passe inicial antes de continuar.';
+
 function asRole(value: unknown): AuthRole {
   if (value === 'rh_admin' || value === 'mentor') return value;
   return 'novo_colaborador';
 }
 
-/** Extrai a sessão. Lança AuthError se em falta, expirada ou inactiva. */
-export async function requireAuth(req: Request): Promise<AuthUser> {
+/**
+ * Extrai a sessão. Lança AuthError se em falta, expirada ou inactiva.
+ * Com a palavra-passe inicial ainda por alterar, recusa (403) excepto se
+ * `permitirPasswordTemporaria` (sessão e alteração da palavra-passe).
+ */
+export async function requireAuth(
+  req: Request,
+  opts: { permitirPasswordTemporaria?: boolean } = {},
+): Promise<AuthUser> {
   await ensureAuthReady();
   const session = await getAuth().api.getSession({ headers: req.headers });
   if (!session?.user?.id) {
@@ -41,7 +52,7 @@ export async function requireAuth(req: Request): Promise<AuthUser> {
   let rows;
   try {
     rows = await sql`
-      SELECT id, nome, email, perfil::text AS perfil, departamento
+      SELECT id, nome, email, perfil::text AS perfil, departamento, password_temporaria
       FROM utilizadores
       WHERE id = ${session.user.id}::uuid
         AND estado = 'activo'
@@ -56,12 +67,17 @@ export async function requireAuth(req: Request): Promise<AuthUser> {
   }
 
   const user = rows[0];
+  const passwordTemporaria = user.password_temporaria === true;
+  if (passwordTemporaria && !opts.permitirPasswordTemporaria) {
+    throw new AuthError(MSG_PASSWORD_TEMPORARIA, 403);
+  }
   return {
     id: user.id as string,
     nome: user.nome as string,
     email: user.email as string,
     role: asRole(user.perfil),
     departamento: (user.departamento as string | null) ?? undefined,
+    passwordTemporaria,
   };
 }
 

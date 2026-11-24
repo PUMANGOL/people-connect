@@ -132,7 +132,8 @@ export async function setPasswordForUtilizador(utilizadorId: string, password: s
   const passwordHash = await hashPassword(password);
   await sql`
     UPDATE utilizadores
-       SET password_hash = ${passwordHash}
+       SET password_hash = ${passwordHash},
+           password_temporaria = false
      WHERE id = ${utilizadorId}::uuid
   `;
   invalidarMentores();

@@ -5,6 +5,7 @@ import agentConfig, { config as agentConfigConfig } from '@/netlify/functions/ag
 import agentTurn, { config as agentTurnConfig } from '@/netlify/functions/agent-turn';
 import authLogin, { config as authLoginConfig } from '@/netlify/functions/auth-login';
 import definirPassword, { config as definirPasswordConfig } from '@/netlify/functions/definir-password';
+import alterarPassword, { config as alterarPasswordConfig } from '@/netlify/functions/alterar-password';
 import sessao, { config as sessaoConfig } from '@/netlify/functions/sessao';
 import avaliacoes, { config as avaliacoesConfig } from '@/netlify/functions/avaliacoes';
 import azureOpenAiChat, { config as azureOpenAiChatConfig } from '@/netlify/functions/azure-openai-chat';
@@ -94,6 +95,7 @@ register(routes, agentConfig, agentConfigConfig.path);
 register(routes, agentTurn, agentTurnConfig.path);
 register(routes, authLogin, authLoginConfig.path);
 register(routes, definirPassword, definirPasswordConfig.path);
+register(routes, alterarPassword, alterarPasswordConfig.path);
 register(routes, sessao, sessaoConfig.path);
 register(routes, avaliacoes, avaliacoesConfig.path);
 register(routes, azureOpenAiChat, azureOpenAiChatConfig.path);

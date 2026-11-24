@@ -18,6 +18,7 @@ export const CAPA_PERFIL = '/capa-perfil.jpg';
 // Routes
 export const ROUTES = {
   LOGIN: '/login',
+  ALTERAR_PASSWORD: '/alterar-password',
   HOME: '/inicio',
   DASHBOARD: '/',
   UNAUTHORIZED: '/unauthorized',

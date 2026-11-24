@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Plus, Search, ClipboardList } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Input, Select, FormField } from '@/src/components/ui/input';
+import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { DateInput } from '@/src/components/ui/date-time-picker';
 import { Badge } from '@/src/components/ui/badge';
 import { Card, CardContent, EmptyState, StatCard } from '@/src/components/ui/card';
@@ -223,17 +224,21 @@ function NovoProcessoDialog({ onClose, onCreated }: { onClose: () => void; onCre
         </FormField>
         <div className="grid grid-cols-2 gap-4">
           <FormField label="Função">
-            <Select
+            <SearchableSelect
               options={funcaoOptions}
-              placeholder={funcaoOptions.length ? 'Seleccionar' : 'Sem funções — crie-as no menu'}
+              placeholder={funcaoOptions.length ? 'Seleccionar função' : 'Sem funções — crie-as no menu'}
+              searchPlaceholder="Pesquisar função..."
+              menuClassName="max-h-72"
               value={form.funcao}
               onChange={(v) => setForm((f) => ({ ...f, funcao: v }))}
             />
           </FormField>
           <FormField label="Direcção">
-            <Select
+            <SearchableSelect
               options={direccaoOptions}
-              placeholder={direccaoOptions.length ? 'Seleccionar' : 'Sem direcções — crie-as no menu'}
+              placeholder={direccaoOptions.length ? 'Seleccionar direcção' : 'Sem direcções — crie-as no menu'}
+              searchPlaceholder="Pesquisar direcção..."
+              menuClassName="max-h-72"
               value={form.direccao}
               onChange={(v) => setForm((f) => ({ ...f, direccao: v }))}
             />

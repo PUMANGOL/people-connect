@@ -714,7 +714,7 @@ function EditarEtapaModal({
   }
 
   return (
-    <Dialog open onClose={onClose} className="max-w-lg">
+    <Dialog open onClose={onClose} className="max-w-lg" fecharSoNoBotao>
       <h2 className="mb-1 text-lg font-semibold text-navy-800">Editar etapa</h2>
       <p className="mb-4 text-sm text-navy-500">{etapa.etapa_nome}</p>
 

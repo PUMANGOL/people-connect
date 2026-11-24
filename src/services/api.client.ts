@@ -78,6 +78,8 @@ function terminarLoader(config: InternalAxiosRequestConfig | undefined) {
 let authRedirecting = false;
 
 const GENERIC_ERROR = 'Ocorreu um erro inesperado. Tente novamente.';
+/** Igual a MSG_PASSWORD_TEMPORARIA em netlify/functions/_shared/auth.ts. */
+const MSG_PASSWORD_TEMPORARIA = 'Altere a palavra-passe inicial antes de continuar.';
 const SQL_LEAK = /\b(select\s.+\sfrom|insert\s+into|update\s+\S+\s+set|delete\s+from)\b|syntax error|violates|duplicate key|null value in column|invalid input (syntax|value)|relation "|column "|constraint "|could not determine data type|operator does not exist|function .+ does not exist|PostgresError/i;
 
 apiClient.interceptors.response.use(
@@ -119,6 +121,14 @@ apiClient.interceptors.response.use(
     }
 
     if (error.config?.semAviso) return Promise.reject(error);
+
+    if (status === 403 && message === MSG_PASSWORD_TEMPORARIA) {
+      // Sessão com a palavra-passe inicial: o servidor só deixa alterá-la.
+      const { user, setUser } = useAuthStore.getState();
+      if (user && !user.password_temporaria) setUser({ ...user, password_temporaria: true });
+      if (window.location.pathname !== '/alterar-password') window.location.replace('/alterar-password');
+      return Promise.reject(error);
+    }
 
     if (status === 403) {
       toast.error('Sem permissão', message ?? 'Não tem acesso a este recurso.');

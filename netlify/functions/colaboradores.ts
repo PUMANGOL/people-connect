@@ -81,8 +81,8 @@ async function provisionarConta(nome: string, email: string, departamento: strin
   }
   const password = PASSWORD_INICIAL;
   const criado = await sql`
-    INSERT INTO utilizadores (nome, email, perfil, departamento, estado, password_hash)
-    VALUES (${nome}, ${email}, 'novo_colaborador'::perfil_utilizador, ${departamento}, 'activo', crypt(${password}, gen_salt('bf')))
+    INSERT INTO utilizadores (nome, email, perfil, departamento, estado, password_hash, password_temporaria)
+    VALUES (${nome}, ${email}, 'novo_colaborador'::perfil_utilizador, ${departamento}, 'activo', crypt(${password}, gen_salt('bf')), true)
     RETURNING id
   `;
   return { utilizadorId: criado[0].id as string, credenciais: { email, password } };

@@ -1756,3 +1756,20 @@
   caret-color: var(--text);
   box-shadow: inset 0 0 0 1000px var(--input-bg);
 }
+
+/* Calendário (react-day-picker) é uma <table>: não leva o estilo global das tabelas
+   (zebra, hover, padding, bordas). Fica com fundo liso; só o dia escolhido tem cor. */
+[data-slot="calendar"] table thead th,
+[data-slot="calendar"] table tbody td,
+[data-slot="calendar"] table tbody tr:nth-of-type(even) > td,
+[data-slot="calendar"] table tbody tr:hover > td,
+.dark [data-slot="calendar"] table tbody td,
+.dark [data-slot="calendar"] table tbody tr:nth-of-type(even) > td,
+.dark [data-slot="calendar"] table tbody tr:hover > td {
+  background-color: transparent;
+  padding: 0;
+  border-bottom: 0;
+  font-size: inherit;
+  letter-spacing: normal;
+  color: inherit;
+}
