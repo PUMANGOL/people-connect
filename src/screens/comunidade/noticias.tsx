@@ -15,7 +15,7 @@ import { erroPedido } from '@/src/lib/erro-pedido';
 import { enviarFicheiro, REGRAS_FICHEIRO, validarFicheiro } from '@/src/services/ficheiros.service';
 
 /**
- * Notícias da Comunidade — peças partilhadas pelo feed (ComunidadePage)
+ * Notícias da Comunidade — peças partilhadas pelo feed (página de início)
  * e pela página de leitura (PublicacaoPage).
  */
 

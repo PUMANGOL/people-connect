@@ -1,13 +1,12 @@
 'use client';
 
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useParams } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams } from 'react-router-dom';
 // Side-effect: regista o token provider JWT no cliente HTTP
 import './services/auth.service';
 import { Layout } from './components/Layout';
 import { RoleGuard } from './components/auth/RoleGuard';
 import { AppLoader } from './components/AppLoader';
-import { GlobalRequestLoader, MudancaDePagina } from './components/GlobalRequestLoader';
 import { WelcomeGuard } from './components/auth/WelcomeGuard';
 import { StoreToaster, ToastProvider } from './components/ui/toast';
 
@@ -18,7 +17,6 @@ const RecuperarPassword = lazy(() => import('./screens/RecuperarPassword'));
 const PrimeiroAcesso = lazy(() => import('./screens/PrimeiroAcesso'));
 const Dashboard = lazy(() => import('./screens/Dashboard'));
 const InicioPage = lazy(() => import('./screens/inicio/InicioPage'));
-const ComunidadePage = lazy(() => import('./screens/comunidade/ComunidadePage'));
 const PublicacaoPage = lazy(() => import('./screens/comunidade/PublicacaoPage'));
 const EventosPage = lazy(() => import('./screens/eventos/EventosPage'));
 const ReconhecimentoPage = lazy(() => import('./screens/comunidade/ReconhecimentoPage'));
@@ -98,13 +96,19 @@ function RedirigirPublicacao() {
   return <Navigate to={`/noticias/publicacao/${id ?? ''}`} replace />;
 }
 
+/** O feed vive no início. Um link antigo com ?post= abre a publicação. */
+function RedirigirNoticias() {
+  const [searchParams] = useSearchParams();
+  const post = searchParams.get('post');
+  if (post) return <Navigate to={`/noticias/publicacao/${post}`} replace />;
+  return <Navigate to="/inicio" replace />;
+}
+
 export default function App() {
   return (
     <ToastProvider>
       <StoreToaster />
-      <GlobalRequestLoader />
       <BrowserRouter>
-        <MudancaDePagina />
         <Suspense fallback={<AppLoader />}>
           <Routes>
             <Route
@@ -127,7 +131,7 @@ export default function App() {
                 </RoleGuard>
               }
             >
-              <Route index element={<WelcomeGuard><ComunidadePage /></WelcomeGuard>} />
+              <Route index element={<WelcomeGuard><RedirigirNoticias /></WelcomeGuard>} />
               <Route path="publicacao/:id" element={<WelcomeGuard><PublicacaoPage /></WelcomeGuard>} />
             </Route>
 

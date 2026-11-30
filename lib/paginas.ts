@@ -11,6 +11,8 @@ export interface PaginaCatalogo {
   ordem: number;
   /** Gestão de acessos: fica sempre reservada ao grupo DEV. */
   sistema?: boolean;
+  /** Fora do menu lateral. A rota e o controlo de acesso mantêm-se. */
+  semMenu?: boolean;
 }
 
 const todos: UserRole[] = ['rh_admin', 'mentor', 'novo_colaborador'];
@@ -21,7 +23,7 @@ const colaborador: UserRole[] = ['novo_colaborador', 'rh_admin'];
 /** Catálogo das páginas do menu. A sincronização na API faz o upsert para `acesso`. */
 export const PAGINAS: PaginaCatalogo[] = [
   { chave: 'inicio', nome: 'Início', rota: '/inicio', modulo: 'Geral', perfis: todos, ordem: 10 },
-  { chave: 'noticias', nome: 'Notícias', rota: '/noticias', modulo: 'Geral', perfis: todos, ordem: 15 },
+  { chave: 'noticias', nome: 'Notícias', rota: '/noticias', modulo: 'Geral', perfis: todos, ordem: 15, semMenu: true },
   { chave: 'eventos', nome: 'Eventos', rota: '/eventos', modulo: 'Geral', perfis: todos, ordem: 20 },
   { chave: 'reconhecimento', nome: 'Reconhecimento', rota: '/reconhecimento', modulo: 'Geral', perfis: todos, ordem: 30 },
   { chave: 'meu-perfil', nome: 'O meu perfil', rota: '/meu-perfil', modulo: 'Geral', perfis: todos, ordem: 40 },

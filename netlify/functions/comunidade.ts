@@ -188,12 +188,16 @@ export default async (req: Request): Promise<Response> => {
     if (req.method === 'GET' && !id) {
       const limite = Math.min(50, Math.max(1, Number(url.searchParams.get('limite')) || 20));
       const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
-      const rows = await sql`
-        ${selectPosts(user.id)}
-        ORDER BY p.fixado DESC, p.created_at DESC
-        LIMIT ${limite + 1} OFFSET ${offset}
-      `;
-      return jsonResponse({ data: rows.slice(0, limite), has_more: rows.length > limite });
+      const [rows, contagem] = await Promise.all([
+        sql`
+          ${selectPosts(user.id)}
+          ORDER BY p.fixado DESC, p.created_at DESC
+          LIMIT ${limite} OFFSET ${offset}
+        `,
+        sql`SELECT COUNT(*)::int AS total FROM comunidade_posts`,
+      ]);
+      const total = Number(contagem[0]?.total ?? 0);
+      return jsonResponse({ data: rows, has_more: offset + rows.length < total, total });
     }
 
     // ===== Publicação (página de leitura) =====

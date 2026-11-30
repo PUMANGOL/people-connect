@@ -1,7 +1,7 @@
 import type { Config } from './_shared/route-config';
 import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from './_shared/db';
 import { requireAuth, authErrorResponse, AuthError, type AuthUser } from './_shared/auth';
-import { definirMembroGrupo } from './_shared/controlo-acesso';
+import { definirMembroGrupo, reflectirGrupoDoAdmin } from './_shared/controlo-acesso';
 import { invalidarMentores } from './_shared/cache-leitura';
 
 /**
@@ -195,6 +195,7 @@ export default async (req: Request): Promise<Response> => {
       } catch {
         // audit_log é opcional — não bloqueia a alteração se falhar
       }
+      await reflectirGrupoDoAdmin(id, novo === 'rh_admin');
       return jsonResponse({ data: rows[0] });
     }
 

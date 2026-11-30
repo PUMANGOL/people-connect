@@ -1,16 +1,13 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import type { ApiError } from '@/lib/types';
 import { toast, useAuthStore } from '@/src/store';
-import { useLoadingStore } from '@/src/store/loading.store';
 
 declare module 'axios' {
   interface AxiosRequestConfig {
-    /** Pedido em segundo plano (polling, pesquisa ao escrever…): não mostra o loader global. */
+    /** Pedido em segundo plano (polling, pesquisa ao escrever…). */
     silencioso?: boolean;
     /** O ecrã mostra o erro no próprio sítio: sem toast de 403, 429 ou 5xx. */
     semAviso?: boolean;
-    /** Interno: este pedido foi contado no loader global. */
-    _contaLoader?: boolean;
   }
 }
 
@@ -54,26 +51,8 @@ apiClient.interceptors.request.use(async (config: InternalAxiosRequestConfig) =>
     config.headers['X-Onboarding-Token'] = onboardingToken;
   }
 
-  // Loader global: só os GET que carregam a página na mudança de página.
-  // Recargas, filtros e gravações (POST/PATCH/DELETE) têm o seu próprio estado na página.
-  if (
-    (config.method ?? 'get').toLowerCase() === 'get'
-    && !config.silencioso
-    && useLoadingStore.getState().emMudancaDePagina()
-  ) {
-    config._contaLoader = true;
-    useLoadingStore.getState().iniciar();
-  }
-
   return config;
 });
-
-function terminarLoader(config: InternalAxiosRequestConfig | undefined) {
-  if (config?._contaLoader) {
-    config._contaLoader = false;
-    useLoadingStore.getState().terminar();
-  }
-}
 
 let authRedirecting = false;
 
@@ -84,7 +63,6 @@ const SQL_LEAK = /\b(select\s.+\sfrom|insert\s+into|update\s+\S+\s+set|delete\s+
 
 apiClient.interceptors.response.use(
   (response) => {
-    terminarLoader(response.config);
     // Rejeita respostas HTML: quando /api/* não corresponde a nenhuma function,
     // o SPA rewrite devolve index.html com 200 — isso não é uma resposta útil.
     const contentType = String(response.headers?.['content-type'] ?? '');
@@ -94,7 +72,6 @@ apiClient.interceptors.response.use(
     return response;
   },
   (error: AxiosError<ApiError & { error?: string }>) => {
-    terminarLoader(error.config);
     const status = error.response?.status;
     // Backend usa 2 shapes: { message } e { error }. Lemos ambos.
     const raw = error.response?.data?.message ?? error.response?.data?.error;

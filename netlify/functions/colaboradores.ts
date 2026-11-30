@@ -3,7 +3,7 @@ import { sql, jsonResponse, errorResponse, handleCors, publicErrorMessage } from
 import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
 import { mentorDoUtilizador, notificarMentorAtribuido } from './_shared/mentor-access';
 import { PASSWORD_INICIAL } from './_shared/password-inicial';
-import { reflectirGrupoDoMentor } from './_shared/controlo-acesso';
+import { reflectirGrupoDoMentor, reflectirGrupoDoNovoColaborador } from './_shared/controlo-acesso';
 import { formatarAnexo, lerDocumentosPedidos } from './_shared/anexos';
 import { emCache, invalidarColaboradores, invalidarMentores } from './_shared/cache-leitura';
 import {
@@ -227,6 +227,7 @@ export default async (req: Request): Promise<Response> => {
       }
       const email = (typeof body.email === 'string' && body.email.trim()) ? body.email.trim().toLowerCase() : slugEmail(nome);
       const { utilizadorId, credenciais } = await provisionarConta(nome, email, direccao);
+      await reflectirGrupoDoNovoColaborador(utilizadorId);
 
       const rows = await sql`
         INSERT INTO colaboradores (candidato_id_origem, nome, funcao, direccao, data_admissao, categoria, email, utilizador_id, estado_onboarding)

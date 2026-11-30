@@ -42,7 +42,7 @@ export default function PublicacaoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const voltar = () => navigate('/noticias');
+  const voltar = () => navigate('/inicio');
 
   async function gostar() {
     if (!post) return;

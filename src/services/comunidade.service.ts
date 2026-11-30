@@ -41,10 +41,9 @@ export const comunidadeService = {
   feed: (offset = 0, limite = 20) =>
     comRepeticao(() =>
       apiClient
-        // Só a primeira página mostra o loader global; "carregar mais" tem o seu indicador.
-        .get<{ data: ComunidadePost[]; has_more: boolean }>('/comunidade/posts', {
+        .get<{ data: ComunidadePost[]; has_more: boolean; total: number }>('/comunidade/posts', {
           params: { offset, limite },
-          silencioso: offset > 0,
+          silencioso: true,
           semAviso: true,
           timeout: 20_000,
         })

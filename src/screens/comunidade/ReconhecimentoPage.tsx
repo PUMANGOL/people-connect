@@ -20,6 +20,7 @@ import { Input, Textarea } from '@/src/components/ui/input';
 import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Skeleton } from '@/src/components/ui/skeleton';
+import { Paginacao, paginar } from '@/src/components/ui/paginacao';
 import { Palmas } from './palmas';
 
 type FiltroMural = 'todos' | 'direccao' | 'postos' | 'semana';
@@ -97,6 +98,7 @@ const FILTROS: [FiltroMural, string][] = [
   ['semana', 'Esta semana'],
 ];
 
+const MURAL_POR_PAGINA = 3;
 const MIN_MENSAGEM = 12;
 const MAX_MENSAGEM = 2000;
 
@@ -152,7 +154,7 @@ export default function ReconhecimentoPage() {
   const [aComentar, setAComentar] = useState<string | null>(null);
   const [aEnviarComentario, setAEnviarComentario] = useState(false);
   const [textoComentario, setTextoComentario] = useState('');
-  const [verMais, setVerMais] = useState(false);
+  const [paginaMural, setPaginaMural] = useState(0);
   const [falha, setFalha] = useState<string | null>(null);
   const [slide, setSlide] = useState(0);
   const [aplausosPendentes, setAplausosPendentes] = useState<Set<string>>(new Set());
@@ -235,7 +237,8 @@ export default function ReconhecimentoPage() {
     };
   }, [base, eu]);
 
-  const visiveis = verMais ? mural : mural.slice(0, 4);
+  const paginaDoMural = paginar(mural, paginaMural, MURAL_POR_PAGINA);
+  const visiveis = paginaDoMural.visiveis;
   const mes = new Date().toLocaleDateString('pt-PT', { month: 'long' });
   const contagem = valores.map((v) => ({ ...v, n: painel?.porValor.find((p) => p.valor === v.id)?.n ?? 0 }))
     .sort((a, b) => b.n - a.n);
@@ -264,12 +267,17 @@ export default function ReconhecimentoPage() {
 
   function mudarSeparador(id: 'meus' | 'dar') {
     setSeparador(id);
-    setVerMais(false);
+    setPaginaMural(0);
   }
 
   function mudarFiltro(id: FiltroMural) {
     setFiltro(id);
-    setVerMais(false);
+    setPaginaMural(0);
+  }
+
+  function irPaginaMural(proxima: number) {
+    setPaginaMural(proxima);
+    document.getElementById('mural-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   function abrirNovoValor() {
@@ -666,7 +674,7 @@ export default function ReconhecimentoPage() {
           <section aria-busy={aCarregar && !painel}>
             <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
               <div>
-                <h2 className="font-heading text-xl font-semibold tracking-tight text-foreground">
+                <h2 id="mural-titulo" className="scroll-mt-24 font-heading text-xl font-semibold tracking-tight text-foreground">
                   {separador === 'meus' ? 'Os seus reconhecimentos' : 'Mural'}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -824,11 +832,15 @@ export default function ReconhecimentoPage() {
               </div>
             )}
 
-            {painel && mural.length > 4 && !verMais && (
-              <div className="mt-4 text-center">
-                <Button type="button" variant="secondary" onClick={() => setVerMais(true)}>
-                  Mostrar mais {mural.length - 4}
-                </Button>
+            {painel && !falha && paginaDoMural.totalPaginas > 1 && (
+              <div className="mt-4">
+                <Paginacao
+                  pagina={paginaDoMural.actual}
+                  totalPaginas={paginaDoMural.totalPaginas}
+                  total={paginaDoMural.total}
+                  tamanho={MURAL_POR_PAGINA}
+                  onChange={irPaginaMural}
+                />
               </div>
             )}
           </section>

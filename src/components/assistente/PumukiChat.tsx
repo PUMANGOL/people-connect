@@ -390,7 +390,7 @@ export function PumukiConversa({ variante, onMinimizar, className }: PumukiConve
 export function PumukiChat() {
   const { pathname } = useLocation();
   const [aberto, setAberto] = useState(false);
-  // Escondido (sem desmontar — a conversa mantém-se) enquanto o loader global estiver no ecrã.
+  // Escondido (sem desmontar — a conversa mantém-se) enquanto um ecrã de carregamento estiver visível.
   const comLoader = useLoadingStore((s) => s.loadersVisiveis > 0);
 
   // Esc fecha a janela

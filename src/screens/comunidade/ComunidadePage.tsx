@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CheckCheck, Megaphone, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Dialog, ConfirmDialog } from '@/src/components/ui/dialog';
+import { Paginacao } from '@/src/components/ui/paginacao';
 import { SkeletonCard } from '@/src/components/ui/skeleton';
 import { toast } from '@/src/store';
 import { useAuthStore } from '@/src/store/auth.store';
@@ -13,10 +14,11 @@ import {
 } from '@/src/services/comunidade.service';
 import { NoticiaCartao, NoticiaDestaque, PostForm } from './noticias';
 
-const PAGE_SIZE = 20;
+const POR_PAGINA = 3;
 
 
-export default function ComunidadePage() {
+/** Feed de notícias. Vive na página de início; /noticias redirecciona para lá. */
+export function FeedNoticias() {
   const navigate = useNavigate();
   const { user } = useAuthStore();
   const isAdmin = user?.role === 'rh_admin';
@@ -25,11 +27,11 @@ export default function ComunidadePage() {
   const postAlvo = searchParams.get('post');
 
   const [posts, setPosts] = useState<ComunidadePost[]>([]);
+  const [pagina, setPagina] = useState(0);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState(false);
   const pedidoActual = useRef(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(false);
   const [criar, setCriar] = useState(false);
   const [editar, setEditar] = useState<ComunidadePost | null>(null);
   const [confirmar, setConfirmar] = useState<ComunidadePost | null>(null);
@@ -37,16 +39,28 @@ export default function ComunidadePage() {
 
   const abrir = (post: ComunidadePost) => navigate(`/noticias/publicacao/${post.id}`);
 
-  async function carregar() {
+  async function carregar(paginaAlvo = 0) {
     const pedido = ++pedidoActual.current;
     const tinhaPosts = posts.length > 0;
     setLoading(true);
     setErro(false);
     try {
-      const r = await comunidadeService.feed(0, PAGE_SIZE);
+      let destino = Math.max(0, paginaAlvo);
+      let r = await comunidadeService.feed(destino * POR_PAGINA, POR_PAGINA);
       if (pedido !== pedidoActual.current) return;
-      setPosts(Array.isArray(r?.data) ? r.data : []);
-      setHasMore(Boolean(r?.has_more));
+      let dados = Array.isArray(r?.data) ? r.data : [];
+      let totalFeed = Number(r?.total ?? dados.length);
+      const ultima = Math.max(0, Math.ceil(totalFeed / POR_PAGINA) - 1);
+      if (dados.length === 0 && destino > ultima) {
+        destino = ultima;
+        r = await comunidadeService.feed(destino * POR_PAGINA, POR_PAGINA);
+        if (pedido !== pedidoActual.current) return;
+        dados = Array.isArray(r?.data) ? r.data : [];
+        totalFeed = Number(r?.total ?? dados.length);
+      }
+      setPagina(destino);
+      setPosts(dados);
+      setTotal(totalFeed);
     } catch {
       if (pedido !== pedidoActual.current) return;
       if (tinhaPosts) toast.error('Não foi possível actualizar as publicações', 'Continuas a ver a última versão carregada.');
@@ -62,22 +76,14 @@ export default function ComunidadePage() {
       navigate(`/noticias/publicacao/${postAlvo}`, { replace: true });
       return;
     }
-    carregar();
+    void carregar(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postAlvo]);
 
-  async function carregarMais() {
-    setLoadingMore(true);
-    try {
-      const r = await comunidadeService.feed(posts.length, PAGE_SIZE);
-      const mais = Array.isArray(r?.data) ? r.data : [];
-      setPosts((prev) => [...prev, ...mais.filter((p) => !prev.some((x) => x.id === p.id))]);
-      setHasMore(Boolean(r?.has_more));
-    } catch {
-      toast.error('Erro', 'Não foi possível carregar mais publicações.');
-    } finally {
-      setLoadingMore(false);
-    }
+  function irParaPagina(proxima: number) {
+    if (proxima === pagina || loading) return;
+    document.getElementById('noticias-titulo')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    void carregar(proxima);
   }
 
   function patchPost(id: string, patch: Partial<ComunidadePost>) {
@@ -102,7 +108,7 @@ export default function ComunidadePage() {
     try {
       await comunidadeService.actualizar(post.id, { fixado: !post.fixado });
       toast.success(post.fixado ? 'Publicação desafixada' : 'Publicação fixada');
-      carregar();
+      void carregar(pagina);
     } catch {
       toast.error('Erro', 'Não foi possível actualizar a publicação.');
     }
@@ -116,6 +122,7 @@ export default function ComunidadePage() {
       setPosts((prev) => prev.filter((p) => p.id !== confirmar.id));
       toast.success('Publicação removida');
       setConfirmar(null);
+      void carregar(posts.length === 1 ? Math.max(0, pagina - 1) : pagina);
     } catch {
       toast.error('Erro ao remover', 'Tenta novamente.');
     } finally {
@@ -124,17 +131,21 @@ export default function ComunidadePage() {
   }
 
   return (
-    <div className="mx-auto grid max-w-6xl items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      {/* Coluna das publicações (esquerda) */}
-      <div className="min-w-0 space-y-6">
-      {isAdmin && (
-        <div className="flex justify-end">
+    <>
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <div className="flex flex-wrap items-end justify-between gap-3 lg:col-start-1 lg:row-start-1">
+        <div>
+          <h2 id="noticias-titulo" className="scroll-mt-24 text-lg font-extrabold tracking-tight text-[#0A0A0A] dark:text-white">Notícias</h2>
+          <p className="mt-1 text-sm text-navy-500">Publicações e comunicados da Pumangol.</p>
+        </div>
+        {isAdmin && (
           <Button variant="primary" onClick={() => setCriar(true)} leftIcon={<Plus className="h-4 w-4" />}>
             Adicionar
           </Button>
-        </div>
-      )}
+        )}
+      </div>
 
+      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
       {loading ? (
         <div className="space-y-4">
           <SkeletonCard />
@@ -163,19 +174,21 @@ export default function ComunidadePage() {
         </div>
       ) : (
         <div className="space-y-4">
-          {/* A primeira (fixada ou mais recente) em destaque; as restantes na grelha. */}
-          <NoticiaDestaque
-            post={posts[0]}
-            isAdmin={isAdmin}
-            onAbrir={() => abrir(posts[0])}
-            onGostar={() => gostar(posts[0])}
-            onEditar={() => setEditar(posts[0])}
-            onFixar={() => alternarFixado(posts[0])}
-            onRemover={() => setConfirmar(posts[0])}
-          />
-          {posts.length > 1 && (
+          {/* Na primeira página, a publicação fixada ou mais recente fica em destaque. */}
+          {pagina === 0 && (
+            <NoticiaDestaque
+              post={posts[0]}
+              isAdmin={isAdmin}
+              onAbrir={() => abrir(posts[0])}
+              onGostar={() => gostar(posts[0])}
+              onEditar={() => setEditar(posts[0])}
+              onFixar={() => alternarFixado(posts[0])}
+              onRemover={() => setConfirmar(posts[0])}
+            />
+          )}
+          {(pagina === 0 ? posts.slice(1) : posts).length > 0 && (
             <div className="grid gap-4 sm:grid-cols-2">
-              {posts.slice(1).map((post) => (
+              {(pagina === 0 ? posts.slice(1) : posts).map((post) => (
                 <NoticiaCartao
                   key={post.id}
                   post={post}
@@ -189,19 +202,21 @@ export default function ComunidadePage() {
               ))}
             </div>
           )}
-          {hasMore && (
-            <div className="flex justify-center">
-              <Button variant="secondary" loading={loadingMore} onClick={carregarMais}>
-                Carregar mais
-              </Button>
-            </div>
-          )}
         </div>
+      )}
+      {!loading && !erro && (
+        <Paginacao
+          pagina={pagina}
+          totalPaginas={Math.max(1, Math.ceil(total / POR_PAGINA))}
+          total={total}
+          tamanho={POR_PAGINA}
+          onChange={irParaPagina}
+        />
       )}
       </div>
 
-      {/* Notificações (direita) */}
-      <NotificacoesCard />
+      <NotificacoesColuna />
+    </div>
 
       {criar && (
         <Dialog open onClose={() => setCriar(false)} className="max-w-4xl">
@@ -210,7 +225,7 @@ export default function ComunidadePage() {
             onCancel={() => setCriar(false)}
             onSaved={() => {
               setCriar(false);
-              carregar();
+              void carregar(0);
             }}
           />
         </Dialog>
@@ -224,7 +239,7 @@ export default function ComunidadePage() {
             onCancel={() => setEditar(null)}
             onSaved={() => {
               setEditar(null);
-              carregar();
+              void carregar(pagina);
             }}
           />
         </Dialog>
@@ -240,19 +255,18 @@ export default function ComunidadePage() {
         destructive
         loading={removendo}
       />
-    </div>
+    </>
   );
 }
 
-// ===== Cartão de notificações (coluna direita) =====
-
-function NotificacoesCard() {
+/** Coluna direita do início: as mesmas notificações do sino. */
+export function NotificacoesColuna() {
   const unreadCount = useNotificationsStore((st) => st.unreadCount);
   const marcarTodasLidas = useMarcarTodasLidas();
 
   return (
-    <aside className="hidden lg:flex sticky top-[99px] max-h-[calc(100vh-8rem)] flex-col rounded-xl border border-navy-100 bg-white">
-      <div className="flex items-center justify-between border-b border-navy-50 px-6 pt-6 pb-4">
+    <aside className="hidden flex-col rounded-xl border border-navy-100 bg-white lg:col-start-2 lg:row-start-2 lg:flex">
+      <div className="flex items-center justify-between border-b border-navy-50 px-6 pb-4 pt-6">
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-navy-500" />
           <h2 className="text-sm font-semibold text-navy-800">Notificações</h2>
@@ -262,6 +276,7 @@ function NotificacoesCard() {
         </div>
         {unreadCount > 0 && (
           <button
+            type="button"
             onClick={marcarTodasLidas}
             className="flex items-center gap-1 text-xs text-navy-500 transition-colors hover:text-navy-700"
           >
@@ -269,7 +284,7 @@ function NotificacoesCard() {
           </button>
         )}
       </div>
-      <div className="flex-1 overflow-y-auto">
+      <div>
         <NotificacoesLista limite={15} />
       </div>
     </aside>

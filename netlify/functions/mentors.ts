@@ -5,7 +5,7 @@ import { requireAuth, authErrorResponse, AuthError } from './_shared/auth';
 import { EMAIL_DOMINIO } from '@/lib/constants';
 import { garantirAcessoMentor } from './_shared/mentor-access';
 import { PASSWORD_INICIAL } from './_shared/password-inicial';
-import { definirMembroGrupo } from './_shared/controlo-acesso';
+import { definirMembroGrupo, reflectirGrupoDoMentor } from './_shared/controlo-acesso';
 import { emCache, invalidarMentores, TAG_MENTORES } from './_shared/cache-leitura';
 
 /**
@@ -144,6 +144,7 @@ export default async (req: Request): Promise<Response> => {
 
       await definirMembroGrupo(utilizadorId, 'colaboradores', true);
       await definirMembroGrupo(utilizadorId, 'mentorados', false);
+      await reflectirGrupoDoMentor(mentor[0].id as string);
 
       invalidarMentores();
       return jsonResponse({

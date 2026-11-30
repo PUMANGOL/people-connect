@@ -7,7 +7,7 @@ import {
   Route,
   HelpCircle, Video, TrendingUp, FolderOpen, ClipboardCheck, UploadCloud,
   ClipboardEdit, Bell, Activity, MessageSquare, LineChart,
-  BookOpen, GraduationCap, Tags, Home, ChevronDown, CalendarDays, IdCard, Award, UserRound, KeyRound, Newspaper,
+  BookOpen, GraduationCap, Tags, Home, ChevronDown, CalendarDays, IdCard, Award, UserRound, KeyRound,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { PAGINAS, type PaginaVisivel } from '@/lib/paginas';
@@ -32,7 +32,6 @@ const ADMIN_NAV: NavGroup[] = [
     label: 'Geral',
     items: [
       { name: 'Início', href: '/inicio', icon: Home },
-      { name: 'Notícias', href: '/noticias', icon: Newspaper },
       { name: 'Eventos', href: '/eventos', icon: CalendarDays },
       { name: 'Reconhecimento', href: '/reconhecimento', icon: Award },
       { name: 'O meu perfil', href: '/meu-perfil', icon: UserRound },
@@ -88,7 +87,6 @@ const MENTOR_NAV: NavGroup[] = [
     label: 'Geral',
     items: [
       { name: 'Início', href: '/inicio', icon: Home },
-      { name: 'Notícias', href: '/noticias', icon: Newspaper },
       { name: 'Eventos', href: '/eventos', icon: CalendarDays },
       { name: 'Reconhecimento', href: '/reconhecimento', icon: Award },
       { name: 'O meu perfil', href: '/meu-perfil', icon: UserRound },
@@ -122,7 +120,6 @@ const COLABORADOR_NAV: NavGroup[] = [
     label: 'Geral',
     items: [
       { name: 'Início', href: '/inicio', icon: Home },
-      { name: 'Notícias', href: '/noticias', icon: Newspaper },
       { name: 'Eventos', href: '/eventos', icon: CalendarDays },
       { name: 'Reconhecimento', href: '/reconhecimento', icon: Award },
       { name: 'O meu perfil', href: '/meu-perfil', icon: UserRound },
@@ -163,7 +160,7 @@ function menuDosGrupos(paginas: PaginaVisivel[] | undefined): NavGroup[] {
   const visiveis = new Set((paginas ?? []).filter((pagina) => pagina.visivel).map((pagina) => pagina.rota));
   const porModulo = new Map<string, { ordem: number; items: NavItem[] }>();
   for (const pagina of PAGINAS) {
-    if (!visiveis.has(pagina.rota)) continue;
+    if (pagina.semMenu || !visiveis.has(pagina.rota)) continue;
     const actual = porModulo.get(pagina.modulo) ?? { ordem: pagina.ordem, items: [] };
     actual.ordem = Math.min(actual.ordem, pagina.ordem);
     if (actual.items.some((item) => item.href === pagina.rota)) {

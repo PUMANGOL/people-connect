@@ -289,24 +289,61 @@ async function temAtribuicaoActiva(utilizadorId: string): Promise<boolean> {
   return linhas.length > 0;
 }
 
+function ligado(valor: unknown): boolean {
+  return valor === true || valor === 't' || valor === 'true' || valor === 1;
+}
+
 /**
- * Uma atribuição activa mete a conta no grupo Mentores.
- * Sair desse grupo é uma decisão do admin (não acontece ao terminar a última atribuição).
+ * Uma atribuição activa mete a conta no grupo Mentores e, se não for um novo
+ * colaborador, também em Colaboradores (o portal de mentor soma-se a esse acesso).
+ * Sair de Mentores é uma decisão do admin (não acontece ao terminar a última atribuição).
  */
 export async function reflectirGrupoDoMentor(mentorId: string): Promise<void> {
   await garantirControloAcesso();
   const linhas = await sql`
     SELECT m.utilizador_id AS uid,
+           u.perfil::text AS perfil,
            EXISTS (
              SELECT 1 FROM mentor_assignments ma
               WHERE ma.mentor_id = m.id AND ma.activo = true
            ) AS activo
       FROM mentors m
+      LEFT JOIN utilizadores u ON u.id = m.utilizador_id
      WHERE m.id = ${mentorId}
   `;
   const uid = linhas[0]?.uid as string | null | undefined;
-  if (!uid || !linhas[0].activo) return;
+  if (!uid || !ligado(linhas[0].activo)) return;
   await definirMembroGrupo(uid, 'mentores', true);
+  if (String(linhas[0].perfil ?? '') !== 'novo_colaborador') {
+    await definirMembroGrupo(uid, 'colaboradores', true);
+  }
+}
+
+/** Conta com perfil de novo colaborador: entra em Mentorados e sai de Colaboradores. */
+export async function reflectirGrupoDoNovoColaborador(utilizadorId: string): Promise<void> {
+  const linhas = await sql`SELECT perfil::text AS perfil FROM utilizadores WHERE id = ${utilizadorId}`;
+  if (!linhas.length || String(linhas[0].perfil) !== 'novo_colaborador') return;
+  await definirMembroGrupo(utilizadorId, 'mentorados', true);
+  await definirMembroGrupo(utilizadorId, 'colaboradores', false);
+}
+
+/**
+ * Promoção mete a conta em Administradores. Ao retirar o admin, sai desse grupo
+ * e entra no grupo do perfil para onde a conta volta.
+ */
+export async function reflectirGrupoDoAdmin(utilizadorId: string, admin: boolean): Promise<void> {
+  await definirMembroGrupo(utilizadorId, 'administradores', admin);
+  if (admin) return;
+  const linhas = await sql`SELECT perfil::text AS perfil FROM utilizadores WHERE id = ${utilizadorId}`;
+  const perfil = String(linhas[0]?.perfil ?? '');
+  if (perfil === 'novo_colaborador') {
+    await definirMembroGrupo(utilizadorId, 'mentorados', true);
+    await definirMembroGrupo(utilizadorId, 'colaboradores', false);
+    return;
+  }
+  if (perfil === 'mentor') {
+    await definirMembroGrupo(utilizadorId, 'colaboradores', true);
+  }
 }
 
 /** Mete ou tira uma conta de um grupo de acesso. */

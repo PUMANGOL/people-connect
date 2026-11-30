@@ -1,4 +1,5 @@
 import { sql } from './db';
+import { definirMembroGrupo, reflectirGrupoDoMentor } from './controlo-acesso';
 import { invalidarMentores } from './cache-leitura';
 import { appBaseUrl } from '@/src/lib/app-url';
 import { criarConvitePassword } from '@/src/lib/auth-sync';
@@ -38,6 +39,17 @@ export async function garantirAcessoMentor(
   mentorId: string,
   colaboradorNome: string | null,
 ):Promise<{ utilizadorId: string | null; convite: ConviteMentor }> {
+  async function fechar(utilizadorId: string | null, convite: ConviteMentor) {
+    if (utilizadorId) {
+      const perfil = await sql`SELECT perfil::text AS perfil FROM utilizadores WHERE id = ${utilizadorId}`;
+      if (String(perfil[0]?.perfil ?? '') !== 'novo_colaborador') {
+        await definirMembroGrupo(utilizadorId, 'colaboradores', true);
+      }
+      await reflectirGrupoDoMentor(mentorId);
+    }
+    return { utilizadorId, convite };
+  }
+
   try {
   const rows = await sql`
     SELECT m.id, m.utilizador_id, m.nome, m.email, m.departamento,
@@ -57,9 +69,9 @@ export async function garantirAcessoMentor(
     || 'Mentor';
 
   if (mentor.password_hash) {
-    return { utilizadorId: (mentor.user_id as string | null) ?? (mentor.utilizador_id as string | null), convite: 'ja_tinha_acesso' };
+    return fechar((mentor.user_id as string | null) ?? (mentor.utilizador_id as string | null), 'ja_tinha_acesso');
   }
-  if (!email) return { utilizadorId: (mentor.user_id as string | null) ?? null, convite: 'sem_email' };
+  if (!email) return fechar((mentor.user_id as string | null) ?? null, 'sem_email');
 
   let utilizadorId = (mentor.user_id as string | null) ?? (mentor.utilizador_id as string | null);
 
@@ -82,7 +94,7 @@ export async function garantirAcessoMentor(
              WHERE id = ${utilizadorId}
           `;
         }
-        return { utilizadorId, convite: 'ja_tinha_acesso' };
+        return fechar(utilizadorId, 'ja_tinha_acesso');
       }
     } else {
       const created = await sql`
@@ -115,7 +127,7 @@ export async function garantirAcessoMentor(
     SELECT password_hash FROM utilizadores WHERE id = ${utilizadorId} LIMIT 1
   `;
   if (aindaSemPassword[0]?.password_hash) {
-    return { utilizadorId, convite: 'ja_tinha_acesso' };
+    return fechar(utilizadorId, 'ja_tinha_acesso');
   }
 
   try {
@@ -124,10 +136,10 @@ export async function garantirAcessoMentor(
     const hasBanner = await mailHasBanner();
     const message = emailAcessoMentor({ mentorNome: nome, colaboradorNome, href, hasBanner });
     await sendMail({ to: email, ...message, contexto: 'convite-mentor' });
-    return { utilizadorId, convite: 'enviado' };
+    return fechar(utilizadorId, 'enviado');
   } catch (err) {
     console.error('[mentor-acesso] falha ao enviar convite', err);
-    return { utilizadorId, convite: 'falhou' };
+    return fechar(utilizadorId, 'falhou');
   }
   } catch (err) {
     console.error('[mentor-acesso]', err);

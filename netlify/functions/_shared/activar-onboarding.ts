@@ -1,4 +1,5 @@
 import { sql } from './db';
+import { reflectirGrupoDoNovoColaborador } from './controlo-acesso';
 import { invalidarColaboradores } from './cache-leitura';
 import { lerDocumentosPedidos } from './anexos';
 import { appBaseUrl } from '@/src/lib/app-url';
@@ -215,6 +216,8 @@ export async function activarOnboarding(opts: {
     UPDATE processos_admissao SET colaborador_id = ${colaboradorId}, updated_at = NOW()
     WHERE id = ${opts.processoId}
   `;
+
+  if (utilizadorId) await reflectirGrupoDoNovoColaborador(utilizadorId);
 
   let trilhoNome: string | null = null;
   if (!trilhoId) {
