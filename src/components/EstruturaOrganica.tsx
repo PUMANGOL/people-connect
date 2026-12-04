@@ -61,6 +61,24 @@ export function ArvoreEstrutura({
       conteudo: <p className="text-sm font-medium text-navy-800">{estrutura.unidade}</p>,
     });
   }
+  if (estrutura.gestor) {
+    const gestor = estrutura.gestor;
+    nos.push({
+      chave: 'gestor',
+      rotulo: 'Reporta a',
+      conteudo: gestor.id
+        ? <LinhaPessoa pessoa={{ id: gestor.id, nome: gestor.nome, funcao: gestor.funcao, foto_url: gestor.foto_url }} />
+        : (
+          <div className="flex items-center gap-2.5">
+            <Avatar name={gestor.nome} size="sm" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-medium text-navy-800">{gestor.nome}</p>
+              {gestor.funcao && <p className="truncate text-xs text-navy-400">{gestor.funcao}</p>}
+            </div>
+          </div>
+        ),
+    });
+  }
   nos.push({
     chave: 'pessoa',
     rotulo: proprio ? 'A tua posição' : 'Posição',

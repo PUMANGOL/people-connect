@@ -119,8 +119,10 @@ export const perfisUtilizador = pgTable('perfis_utilizador', {
 });
 
 /**
- * Estrutura orgânica importada do directório Microsoft (Entra ID) com scripts/importar-estrutura-entra.ts.
- * Liga-se às pessoas pelo email (emails = UPN + aliases SMTP, em minúsculas).
+ * Estrutura orgânica. O directório Microsoft (scripts/importar-estrutura-entra.ts) e a lista
+ * de colaboradores (scripts/importar-colaboradores.ts) escrevem aqui.
+ * Liga-se às pessoas pelo email (emails em minúsculas). O número de colaborador e o gestor
+ * vêm da lista de RH e sustentam a árvore (direcção, unidade, quem reporta a quem).
  */
 export const estruturaOrganica = pgTable('estrutura_organica', {
   entraObjectId: uuid('entra_object_id').primaryKey(),
@@ -131,9 +133,18 @@ export const estruturaOrganica = pgTable('estrutura_organica', {
   unidade: text('unidade'),
   localTrabalho: text('local_trabalho'),
   cidade: text('cidade'),
+  /** EmployeeNumber da lista de colaboradores. */
+  numeroColaborador: text('numero_colaborador'),
+  /** EmployeeNumber de quem esta pessoa reporta (HierarchialManager). */
+  gestorNumero: text('gestor_numero'),
+  gestorNome: text('gestor_nome'),
+  /** LegalEntity da lista de colaboradores. */
+  entidade: text('entidade'),
   importadoEm: ts('importado_em').notNull().defaultNow(),
 }, (t) => [
   index('estrutura_organica_unidade_idx').on(t.unidade),
+  uniqueIndex('estrutura_organica_numero_uidx').on(t.numeroColaborador).where(sql`${t.numeroColaborador} IS NOT NULL`),
+  index('estrutura_organica_gestor_idx').on(t.gestorNumero),
 ]);
 
 /** Convite de primeira password (mentor sem conta). O token em claro só vai no email. */

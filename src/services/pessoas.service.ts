@@ -18,13 +18,22 @@ export interface PessoaEstrutura {
   foto_url: string | null;
 }
 
-/** Posição na estrutura orgânica (BD + directório Microsoft). */
+/** Chefe directo. `id` é null quando ainda não tem conta na plataforma. */
+export interface GestorEstrutura {
+  id: string | null;
+  nome: string;
+  funcao: string | null;
+  foto_url: string | null;
+}
+
+/** Posição na estrutura orgânica (BD + directório Microsoft + lista de colaboradores). */
 export interface Estrutura {
   direccao: string | null;
   unidade: string | null;
   cargo: string | null;
   local_trabalho: string | null;
   cidade: string | null;
+  gestor: GestorEstrutura | null;
   lideranca: PessoaEstrutura[];
   colegas: { ambito: 'unidade' | 'direccao'; total: number; pessoas: PessoaEstrutura[] };
 }

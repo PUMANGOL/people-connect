@@ -1,6 +1,6 @@
 'use client';
 
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useParams, useSearchParams } from 'react-router-dom';
 // Side-effect: regista o token provider JWT no cliente HTTP
 import './services/auth.service';
@@ -10,68 +10,88 @@ import { AppLoader } from './components/AppLoader';
 import { WelcomeGuard } from './components/auth/WelcomeGuard';
 import { StoreToaster, ToastProvider } from './components/ui/toast';
 
-const Login = lazy(() => import('./screens/Login'));
-const DefinirPassword = lazy(() => import('./screens/DefinirPassword'));
-const AlterarPassword = lazy(() => import('./screens/AlterarPassword'));
-const RecuperarPassword = lazy(() => import('./screens/RecuperarPassword'));
-const PrimeiroAcesso = lazy(() => import('./screens/PrimeiroAcesso'));
-const Dashboard = lazy(() => import('./screens/Dashboard'));
-const InicioPage = lazy(() => import('./screens/inicio/InicioPage'));
-const PublicacaoPage = lazy(() => import('./screens/comunidade/PublicacaoPage'));
-const EventosPage = lazy(() => import('./screens/eventos/EventosPage'));
-const ReconhecimentoPage = lazy(() => import('./screens/comunidade/ReconhecimentoPage'));
-const PerfilPage = lazy(() => import('./screens/pessoas/PerfilPage'));
-const MeuPerfilPage = lazy(() => import('./screens/pessoas/MeuPerfilPage'));
-const Onboarding = lazy(() => import('./screens/Onboarding'));
-const Unauthorized = lazy(() => import('./screens/Unauthorized'));
-const NotFound = lazy(() => import('./screens/NotFound'));
+/** O dev server, ao recompilar, falha o primeiro pedido do chunk. Tenta outra vez antes de mostrar o erro. */
+function carregarPagina<T extends ComponentType<any>>(carregador: () => Promise<{ default: T }>) {
+  return lazy(() => tentarPagina(carregador, 0));
+}
 
-const CandidatosPage = lazy(() => import('./screens/recrutamento/CandidatosPage'));
-const DashboardSemanalPage = lazy(() => import('./screens/recrutamento/DashboardSemanalPage'));
-const AdmissaoListaPage = lazy(() => import('./screens/admissao/AdmissaoListaPage'));
-const AdmissaoDetalhePage = lazy(() => import('./screens/admissao/AdmissaoDetalhePage'));
-const CandidaturaDocumentosPage = lazy(() => import('./screens/admissao/CandidaturaDocumentosPage'));
+async function tentarPagina<T>(
+  carregador: () => Promise<{ default: T }>,
+  vez: number,
+): Promise<{ default: T }> {
+  try {
+    return await carregador();
+  } catch (erro) {
+    const texto = erro instanceof Error ? `${erro.name} ${erro.message}` : '';
+    const chunk = /ChunkLoadError|Loading chunk|Failed to fetch dynamically imported module/i.test(texto);
+    if (!chunk || vez >= 2) throw erro;
+    await new Promise((resolver) => setTimeout(resolver, 600 * (vez + 1)));
+    return tentarPagina(carregador, vez + 1);
+  }
+}
 
-const TrilhosPage = lazy(() => import('./screens/onboarding/TrilhosPage'));
-const CatalogosPage = lazy(() => import('./screens/onboarding/CatalogosPage'));
-const ColaboradorProgressoPage = lazy(() => import('./screens/onboarding/ColaboradorProgressoPage'));
-const MeuTrilhoPage = lazy(() => import('./screens/onboarding/MeuTrilhoPage'));
-const QuizAdminPage = lazy(() => import('./screens/onboarding/QuizAdminPage'));
-const VideosAdminPage = lazy(() => import('./screens/onboarding/VideosAdminPage'));
-const EvolucaoPage = lazy(() => import('./screens/onboarding/EvolucaoPage'));
-const DocumentosExigidosAdminPage = lazy(() => import('./screens/onboarding/DocumentosExigidosAdminPage'));
-const FichasTrabalhadorAdminPage = lazy(() => import('./screens/onboarding/FichasTrabalhadorAdminPage'));
+const Login = carregarPagina(() => import('./screens/Login'));
+const DefinirPassword = carregarPagina(() => import('./screens/DefinirPassword'));
+const AlterarPassword = carregarPagina(() => import('./screens/AlterarPassword'));
+const RecuperarPassword = carregarPagina(() => import('./screens/RecuperarPassword'));
+const PrimeiroAcesso = carregarPagina(() => import('./screens/PrimeiroAcesso'));
+const Dashboard = carregarPagina(() => import('./screens/Dashboard'));
+const InicioPage = carregarPagina(() => import('./screens/inicio/InicioPage'));
+const PublicacaoPage = carregarPagina(() => import('./screens/comunidade/PublicacaoPage'));
+const EventosPage = carregarPagina(() => import('./screens/eventos/EventosPage'));
+const ReconhecimentoPage = carregarPagina(() => import('./screens/comunidade/ReconhecimentoPage'));
+const PerfilPage = carregarPagina(() => import('./screens/pessoas/PerfilPage'));
+const MeuPerfilPage = carregarPagina(() => import('./screens/pessoas/MeuPerfilPage'));
+const Onboarding = carregarPagina(() => import('./screens/Onboarding'));
+const Unauthorized = carregarPagina(() => import('./screens/Unauthorized'));
+const NotFound = carregarPagina(() => import('./screens/NotFound'));
 
-const WelcomeFlow = lazy(() => import('./screens/welcome/WelcomeFlow'));
-const DocumentosEmpresaPage = lazy(() => import('./screens/colaborador/DocumentosEmpresaPage'));
-const SubmissoesPage = lazy(() => import('./screens/colaborador/SubmissoesPage'));
-const TimelineColaboradorPage = lazy(() => import('./screens/colaborador/TimelineColaboradorPage'));
-const FeedbackColaboradorPage = lazy(() => import('./screens/colaborador/FeedbackColaboradorPage'));
-const FichaTrabalhadorPage = lazy(() => import('./screens/colaborador/FichaTrabalhadorPage'));
+const CandidatosPage = carregarPagina(() => import('./screens/recrutamento/CandidatosPage'));
+const DashboardSemanalPage = carregarPagina(() => import('./screens/recrutamento/DashboardSemanalPage'));
+const AdmissaoListaPage = carregarPagina(() => import('./screens/admissao/AdmissaoListaPage'));
+const AdmissaoDetalhePage = carregarPagina(() => import('./screens/admissao/AdmissaoDetalhePage'));
+const CandidaturaDocumentosPage = carregarPagina(() => import('./screens/admissao/CandidaturaDocumentosPage'));
+
+const TrilhosPage = carregarPagina(() => import('./screens/onboarding/TrilhosPage'));
+const CatalogosPage = carregarPagina(() => import('./screens/onboarding/CatalogosPage'));
+const ColaboradorProgressoPage = carregarPagina(() => import('./screens/onboarding/ColaboradorProgressoPage'));
+const MeuTrilhoPage = carregarPagina(() => import('./screens/onboarding/MeuTrilhoPage'));
+const QuizAdminPage = carregarPagina(() => import('./screens/onboarding/QuizAdminPage'));
+const VideosAdminPage = carregarPagina(() => import('./screens/onboarding/VideosAdminPage'));
+const EvolucaoPage = carregarPagina(() => import('./screens/onboarding/EvolucaoPage'));
+const DocumentosExigidosAdminPage = carregarPagina(() => import('./screens/onboarding/DocumentosExigidosAdminPage'));
+const FichasTrabalhadorAdminPage = carregarPagina(() => import('./screens/onboarding/FichasTrabalhadorAdminPage'));
+
+const WelcomeFlow = carregarPagina(() => import('./screens/welcome/WelcomeFlow'));
+const DocumentosEmpresaPage = carregarPagina(() => import('./screens/colaborador/DocumentosEmpresaPage'));
+const SubmissoesPage = carregarPagina(() => import('./screens/colaborador/SubmissoesPage'));
+const TimelineColaboradorPage = carregarPagina(() => import('./screens/colaborador/TimelineColaboradorPage'));
+const FeedbackColaboradorPage = carregarPagina(() => import('./screens/colaborador/FeedbackColaboradorPage'));
+const FichaTrabalhadorPage = carregarPagina(() => import('./screens/colaborador/FichaTrabalhadorPage'));
 
 // Assistente Virtual = Pumuki (Dify). As páginas antigas do assistente interno (Base de
 // Conhecimento, Documentos KB, Escalações) saíram do menu e redireccionam para aqui.
-const AssistentePumukiPage = lazy(() => import('./screens/assistente/AssistentePumukiPage'));
+const AssistentePumukiPage = carregarPagina(() => import('./screens/assistente/AssistentePumukiPage'));
 
-const DefinicoesPage = lazy(() => import('./screens/configuracoes/DefinicoesPage'));
-const AuditLogPage = lazy(() => import('./screens/configuracoes/AuditLogPage'));
+const DefinicoesPage = carregarPagina(() => import('./screens/configuracoes/DefinicoesPage'));
+const AuditLogPage = carregarPagina(() => import('./screens/configuracoes/AuditLogPage'));
 
 // Admin — Utilizadores
-const UtilizadoresPage = lazy(() => import('./screens/admin/UtilizadoresPage'));
-const AcessosPage = lazy(() => import('./screens/dev/AcessosPage'));
+const UtilizadoresPage = carregarPagina(() => import('./screens/admin/UtilizadoresPage'));
+const AcessosPage = carregarPagina(() => import('./screens/dev/AcessosPage'));
 
 // Admin — Mentoria (Fase 4)
-const MentoresPage = lazy(() => import('./screens/admin/MentoresPage'));
-const CentroAvaliacoesPage = lazy(() => import('./screens/admin/CentroAvaliacoesPage'));
-const Comparacao360Page = lazy(() => import('./screens/admin/Comparacao360Page'));
+const MentoresPage = carregarPagina(() => import('./screens/admin/MentoresPage'));
+const CentroAvaliacoesPage = carregarPagina(() => import('./screens/admin/CentroAvaliacoesPage'));
+const Comparacao360Page = carregarPagina(() => import('./screens/admin/Comparacao360Page'));
 
 // Portal do Mentor (Fase 3 — Master Prompt Enterprise)
-const DashboardMentor = lazy(() => import('./screens/mentor/DashboardMentor'));
-const MeusMentorados = lazy(() => import('./screens/mentor/MeusMentorados'));
-const TimelineMentorado = lazy(() => import('./screens/mentor/TimelineMentorado'));
-const AvaliacoesMentor = lazy(() => import('./screens/mentor/AvaliacoesMentor'));
-const AvaliacaoMentor = lazy(() => import('./screens/mentor/AvaliacaoMentor'));
-const NotificacoesMentor = lazy(() => import('./screens/mentor/NotificacoesMentor'));
+const DashboardMentor = carregarPagina(() => import('./screens/mentor/DashboardMentor'));
+const MeusMentorados = carregarPagina(() => import('./screens/mentor/MeusMentorados'));
+const TimelineMentorado = carregarPagina(() => import('./screens/mentor/TimelineMentorado'));
+const AvaliacoesMentor = carregarPagina(() => import('./screens/mentor/AvaliacoesMentor'));
+const AvaliacaoMentor = carregarPagina(() => import('./screens/mentor/AvaliacaoMentor'));
+const NotificacoesMentor = carregarPagina(() => import('./screens/mentor/NotificacoesMentor'));
 
 /** Rota de módulo do novo colaborador: RoleGuard + Layout (Outlet). */
 function ColaboradorRoute() {

@@ -3,6 +3,14 @@ import { urlFicheiro } from './storage';
 
 export type PessoaEstrutura = { id: string; nome: string; funcao: string | null; foto_url: string | null };
 
+export type GestorEstrutura = {
+  /** null quando o gestor está na lista de RH mas ainda não tem conta. */
+  id: string | null;
+  nome: string;
+  funcao: string | null;
+  foto_url: string | null;
+};
+
 export type Estrutura = {
   direccao: string | null;
   /** null quando a unidade do directório é a própria direcção. */
@@ -10,6 +18,8 @@ export type Estrutura = {
   cargo: string | null;
   local_trabalho: string | null;
   cidade: string | null;
+  /** Chefe directo (lista de colaboradores). */
+  gestor: GestorEstrutura | null;
   /** Quem tem cargo de Director(a) na mesma direcção. */
   lideranca: PessoaEstrutura[];
   colegas: { ambito: 'unidade' | 'direccao'; total: number; pessoas: PessoaEstrutura[] };
@@ -64,6 +74,49 @@ function resumo(r: Record<string, unknown>): PessoaEstrutura {
   };
 }
 
+/** Chefe directo gravado pela lista de colaboradores. */
+async function gestorDe(utilizadorId: string, email: string | null): Promise<GestorEstrutura | null> {
+  if (!email) return null;
+  const [linha] = await sql<{ gestor_numero: string | null; gestor_nome: string | null }[]>`
+    SELECT gestor_numero, gestor_nome
+      FROM estrutura_organica
+     WHERE emails @> ARRAY[lower(${email})]
+       AND (gestor_numero IS NOT NULL OR NULLIF(btrim(gestor_nome), '') IS NOT NULL)
+     LIMIT 1
+  `;
+  if (!linha) return null;
+
+  if (linha.gestor_numero) {
+    const [pessoa] = await sql<{ id: string | null; nome: string; funcao: string | null; foto_key: string | null }[]>`
+      SELECT u.id,
+             COALESCE(u.nome, eo.nome) AS nome,
+             COALESCE(NULLIF(btrim(m.funcao), ''), NULLIF(btrim(eo.cargo), '')) AS funcao,
+             pu.foto_key
+        FROM estrutura_organica eo
+        LEFT JOIN utilizadores u
+          ON u.estado = 'activo' AND eo.emails @> ARRAY[lower(u.email)]
+        LEFT JOIN mentors m ON m.utilizador_id = u.id
+        LEFT JOIN perfis_utilizador pu ON pu.utilizador_id = u.id
+       WHERE eo.numero_colaborador = ${linha.gestor_numero}
+       ORDER BY u.id NULLS LAST
+       LIMIT 1
+    `;
+    if (pessoa) {
+      if (pessoa.id === utilizadorId) return null;
+      return {
+        id: pessoa.id,
+        nome: pessoa.nome,
+        funcao: pessoa.funcao,
+        foto_url: urlFicheiro(pessoa.foto_key),
+      };
+    }
+  }
+
+  const nome = linha.gestor_nome?.trim();
+  if (!nome) return null;
+  return { id: null, nome, funcao: null, foto_url: null };
+}
+
 /** Directores activos da direcção da pessoa, sem ela própria. */
 export async function directoresDe(utilizadorId: string) {
   return sql<{ id: string; perfil: string }[]>`
@@ -84,6 +137,8 @@ export async function lerEstrutura(utilizadorId: string): Promise<Estrutura> {
     : direccao
       ? sql`p.direccao = ${direccao}`
       : null;
+
+  const gestor = await gestorDe(utilizadorId, (eu?.email as string | null) ?? null);
 
   const [lideranca, colegas, contagem] = await Promise.all([
     direccao
@@ -115,6 +170,7 @@ export async function lerEstrutura(utilizadorId: string): Promise<Estrutura> {
     cargo: (eu?.funcao as string | null) ?? null,
     local_trabalho: (eu?.local_trabalho as string | null) ?? null,
     cidade: (eu?.cidade as string | null) ?? null,
+    gestor,
     lideranca: lideranca.map(resumo),
     colegas: {
       ambito: unidade ? 'unidade' : 'direccao',

@@ -71,7 +71,13 @@ function buildOptions() {
     appName: 'Pumangol People Connect',
     baseURL,
     secret,
-    trustedOrigins: [baseURL, 'http://localhost:3000', 'http://127.0.0.1:3000'],
+    trustedOrigins: [
+      baseURL,
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:3001',
+      'http://127.0.0.1:3001',
+    ],
     database: getPool(),
     emailAndPassword: {
       enabled: true,

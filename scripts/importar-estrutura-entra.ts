@@ -174,26 +174,78 @@ async function main() {
   }
 
   const resultado = await sql.begin(async (tx) => {
-    const gravados = await tx`
-      INSERT INTO estrutura_organica ${tx(pessoas, 'entra_object_id', 'nome', 'emails', 'cargo', 'direccao', 'unidade', 'local_trabalho', 'cidade')}
-      ON CONFLICT (entra_object_id) DO UPDATE SET
-        nome = EXCLUDED.nome, emails = EXCLUDED.emails, cargo = EXCLUDED.cargo, direccao = EXCLUDED.direccao,
-        unidade = EXCLUDED.unidade, local_trabalho = EXCLUDED.local_trabalho, cidade = EXCLUDED.cidade,
-        importado_em = now()
-      RETURNING (xmax = 0) AS novo
+    // Quem veio da lista de RH fica com a hierarquia dessa lista. O Entra só acrescenta aliases.
+    const protegidas = await tx<{ entra_object_id: string; emails: string[] }[]>`
+      SELECT entra_object_id, emails
+        FROM estrutura_organica
+       WHERE numero_colaborador IS NOT NULL
     `;
+    const idPorEmail = new Map<string, string>();
+    for (const row of protegidas) {
+      for (const email of row.emails ?? []) idPorEmail.set(String(email).toLowerCase(), row.entra_object_id);
+    }
+    const novas: Pessoa[] = [];
+    const aliases = new Map<string, string[]>();
+    for (const p of pessoas) {
+      const outroId = p.emails.map((e) => idPorEmail.get(e)).find((id) => id && id !== p.entra_object_id);
+      if (outroId) {
+        aliases.set(outroId, [...(aliases.get(outroId) ?? []), ...p.emails]);
+      } else {
+        novas.push(p);
+      }
+    }
+    for (const [id, emails] of aliases) {
+      await tx`
+        UPDATE estrutura_organica
+           SET emails = (
+             SELECT COALESCE(array_agg(DISTINCT lower(e)), '{}')
+               FROM unnest(emails || ${emails}::text[]) AS e
+              WHERE btrim(e) <> ''
+           ),
+           importado_em = now()
+         WHERE entra_object_id = ${id}::uuid
+      `;
+    }
+
+    const gravados = novas.length
+      ? await tx`
+          INSERT INTO estrutura_organica ${tx(novas, 'entra_object_id', 'nome', 'emails', 'cargo', 'direccao', 'unidade', 'local_trabalho', 'cidade')}
+          ON CONFLICT (entra_object_id) DO UPDATE SET
+            emails = (
+              SELECT COALESCE(array_agg(DISTINCT lower(e)), '{}')
+                FROM unnest(
+                  CASE
+                    WHEN estrutura_organica.numero_colaborador IS NOT NULL
+                    THEN estrutura_organica.emails || EXCLUDED.emails
+                    ELSE EXCLUDED.emails
+                  END
+                ) AS e
+               WHERE btrim(e) <> ''
+            ),
+            nome = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.nome ELSE EXCLUDED.nome END,
+            cargo = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.cargo ELSE EXCLUDED.cargo END,
+            direccao = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.direccao ELSE EXCLUDED.direccao END,
+            unidade = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.unidade ELSE EXCLUDED.unidade END,
+            local_trabalho = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.local_trabalho ELSE EXCLUDED.local_trabalho END,
+            cidade = CASE WHEN estrutura_organica.numero_colaborador IS NOT NULL THEN estrutura_organica.cidade ELSE EXCLUDED.cidade END,
+            importado_em = now()
+          RETURNING (xmax = 0) AS novo
+        `
+      : [];
     const removidos = await tx`
       DELETE FROM estrutura_organica
-       WHERE NOT (entra_object_id = ANY(${pessoas.map((p) => p.entra_object_id)}::uuid[]))
+       WHERE numero_colaborador IS NULL
+         AND NOT (entra_object_id = ANY(${novas.map((p) => p.entra_object_id)}::uuid[]))
       RETURNING entra_object_id
     `;
     return {
       novos: gravados.filter((g) => g.novo).length,
       actualizados: gravados.filter((g) => !g.novo).length,
+      preservados: aliases.size,
       removidos: removidos.length,
     };
   });
-  console.log(`\nGravado: ${resultado.novos} novos, ${resultado.actualizados} actualizados, ${resultado.removidos} removidos.`);
+  console.log(`\nGravado: ${resultado.novos} novos, ${resultado.actualizados} actualizados, ${resultado.preservados} da lista de RH preservados, ${resultado.removidos} removidos.`);
   await sql.end();
 }
 
