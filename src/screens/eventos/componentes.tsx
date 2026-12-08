@@ -3,11 +3,12 @@ import {
   CalendarPlus, Check, ChevronLeft, ChevronRight, Clock, ImagePlus, Link2, MapPin, Pencil, Star, Trash2, Users, Video,
 } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
-import { FormField, Input, Textarea } from '@/src/components/ui/input';
+import { FormField, Input } from '@/src/components/ui/input';
+import { RichTextEditor, textoParaHtml } from '@/src/components/ui/rich-text-editor';
 import { DateTimePicker } from '@/src/components/ui/date-time-picker';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog } from '@/src/components/ui/dialog';
+import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { toast } from '@/src/store';
 import { cn } from '@/lib/utils';
 import { feriadosDoAno, type Feriado } from '@/src/lib/feriados-angola';
@@ -34,6 +35,22 @@ export const CATEGORIAS_EVENTO: Record<CategoriaEvento, {
   bem_estar:   { label: 'Bem-estar',   filtro: 'Bem-estar e celebrações', ponto: 'bg-[#9333EA]', chip: 'bg-[#F3E8FF] text-[#7E22CE]' },
 };
 export const ORDEM_CATEGORIAS = Object.keys(CATEGORIAS_EVENTO) as CategoriaEvento[];
+
+const ESTILO_CATEGORIA_LIVRE = {
+  ponto: 'bg-navy-400',
+  chip: 'bg-navy-100 text-navy-700',
+};
+
+/** Estilo das categorias fixas; um nome escrito à mão usa o texto tal como foi gravado. */
+export function estiloCategoria(categoria: string) {
+  const conhecido = CATEGORIAS_EVENTO[categoria as CategoriaEvento];
+  if (conhecido) return conhecido;
+  return { ...ESTILO_CATEGORIA_LIVRE, label: categoria, filtro: categoria };
+}
+
+export function rotuloZona(zona: string): string {
+  return ZONAS_EVENTO[zona as ZonaEvento] ?? zona;
+}
 
 export const ZONAS_EVENTO: Record<ZonaEvento, string> = {
   sede: 'Sede',
@@ -144,6 +161,19 @@ function icsTexto(t: string): string {
   return t.replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
 }
 
+/** Texto visível de uma descrição (HTML do editor ou texto antigo). */
+function textoSimples(html: string): string {
+  return html
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 /** Descarrega o evento em .ics (Outlook, Google Calendar, Calendário do telemóvel…). */
 export function descarregarIcs(e: Evento) {
   const inicio = new Date(e.inicio);
@@ -160,7 +190,7 @@ export function descarregarIcs(e: Evento) {
       ? [`DTSTART;VALUE=DATE:${icsDia(inicio)}`, `DTEND;VALUE=DATE:${icsDia(maisDias(inicioDoDia(e.fim ? new Date(e.fim) : inicio), 1))}`]
       : [`DTSTART:${icsData(inicio)}`, `DTEND:${icsData(fimEfectivo(e))}`]),
     `SUMMARY:${icsTexto(e.titulo)}`,
-    ...(e.descricao ? [`DESCRIPTION:${icsTexto(e.descricao + (e.link_online ? `\n\n${e.link_online}` : ''))}`] : []),
+    ...(e.descricao ? [`DESCRIPTION:${icsTexto(textoSimples(e.descricao) + (e.link_online ? `\n\n${e.link_online}` : ''))}`] : []),
     ...(e.local ? [`LOCATION:${icsTexto(e.local)}`] : []),
     ...(e.link_online ? [`URL:${e.link_online}`] : []),
     'END:VEVENT',
@@ -185,8 +215,8 @@ export function useAgora(): Date {
   return agora;
 }
 
-export function PontoCategoria({ categoria, className }: { categoria: CategoriaEvento; className?: string }) {
-  return <span aria-hidden="true" className={cn('inline-block h-2 w-2 shrink-0 rounded-full', CATEGORIAS_EVENTO[categoria].ponto, className)} />;
+export function PontoCategoria({ categoria, className }: { categoria: string; className?: string }) {
+  return <span aria-hidden="true" className={cn('inline-block h-2 w-2 shrink-0 rounded-full', estiloCategoria(categoria).ponto, className)} />;
 }
 
 // ============================================================
@@ -198,10 +228,12 @@ interface AccoesEvento {
   aGuardarPresenca: boolean;
 }
 
-export function EventoDestaque({ evento, onPresenca, aGuardarPresenca, onAbrir, navegacao }: AccoesEvento & {
+export function EventoDestaque({ evento, onPresenca, aGuardarPresenca, onAbrir, navegacao, onEditar, onRemover }: AccoesEvento & {
   evento: Evento;
   onAbrir: () => void;
   navegacao?: { indice: number; total: number; onAnterior: () => void; onSeguinte: () => void };
+  onEditar?: () => void;
+  onRemover?: () => void;
 }) {
   const agora = useAgora();
   const inicio = new Date(evento.inicio);
@@ -243,7 +275,7 @@ export function EventoDestaque({ evento, onPresenca, aGuardarPresenca, onAbrir, 
 
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">{CATEGORIAS_EVENTO[evento.categoria].label}</span>
+            <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold">{estiloCategoria(evento.categoria).label}</span>
             <span className="rounded-full bg-white px-2.5 py-0.5 text-[11px] font-semibold text-[#12343F]">{contagem(evento, agora)}</span>
           </div>
           <button type="button" onClick={onAbrir} className="mt-2 text-left">
@@ -256,7 +288,7 @@ export function EventoDestaque({ evento, onPresenca, aGuardarPresenca, onAbrir, 
             <span className="inline-flex items-center gap-1.5"><Users className="h-3.5 w-3.5" />{evento.confirmados} confirmados</span>
           </div>
 
-          {evento.descricao && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/80">{evento.descricao}</p>}
+          {evento.descricao && <p className="mt-3 line-clamp-3 text-sm leading-relaxed text-white/80">{textoSimples(evento.descricao)}</p>}
           {evento.imagem && (
             <img src={evento.imagem} alt="" className="mt-4 max-h-48 w-full rounded-xl object-cover sm:max-h-56" />
           )}
@@ -279,6 +311,24 @@ export function EventoDestaque({ evento, onPresenca, aGuardarPresenca, onAbrir, 
               >
                 <Video className="h-4 w-4" /> Entrar pelo Teams
               </a>
+            )}
+            {onEditar && (
+              <button
+                type="button"
+                onClick={onEditar}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/30 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                <Pencil className="h-4 w-4" /> Editar
+              </button>
+            )}
+            {onRemover && (
+              <button
+                type="button"
+                onClick={onRemover}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-white/30 px-4 text-sm font-semibold text-white transition-colors hover:bg-white/10"
+              >
+                <Trash2 className="h-4 w-4" /> Eliminar
+              </button>
             )}
           </div>
         </div>
@@ -342,6 +392,9 @@ interface CalendarioProps {
   onAbrir: (e: Evento) => void;
   /** Admin: clicar num dia abre o formulário com essa data. */
   onCriarNoDia?: (dia: Date) => void;
+  /** Admin: editar e eliminar a partir da lista. */
+  onEditar?: (e: Evento) => void;
+  onRemover?: (e: Evento) => void;
 }
 
 /** Primeiro e último dia (exclusivo) visíveis na vista actual. */
@@ -358,10 +411,14 @@ export function intervaloDaVista(vista: Vista, cursor: Date): { de: Date; ate: D
   return { de, ate: maisDias(de, semanas * 7) };
 }
 
-export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregando, onAbrir, onCriarNoDia }: CalendarioProps) {
+export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregando, onAbrir, onCriarNoDia, onEditar, onRemover }: CalendarioProps) {
   const hoje = new Date();
   const { de, ate } = intervaloDaVista(vista, cursor);
   const feriados = useMemo(() => mapaFeriados([de.getFullYear(), maisDias(ate, -1).getFullYear()]), [de, ate]);
+  const legendas = useMemo(() => {
+    const extra = [...new Set(eventos.map((e) => e.categoria))].filter((c) => !(c in CATEGORIAS_EVENTO));
+    return [...ORDEM_CATEGORIAS, ...extra];
+  }, [eventos]);
 
   function navegar(delta: -1 | 1) {
     onCursor(vista === 'semana' ? maisDias(cursor, delta * 7) : new Date(cursor.getFullYear(), cursor.getMonth() + delta, 1));
@@ -452,7 +509,7 @@ export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregan
                         title={`${e.dia_inteiro ? '' : `${hora(e.inicio)} · `}${e.titulo}`}
                         className={cn(
                           'block w-full truncate rounded px-1.5 py-0.5 text-left text-[10px] font-semibold',
-                          eHoje && e.categoria === 'oficial' ? 'bg-[#0B6B3A] text-white' : CATEGORIAS_EVENTO[e.categoria].chip,
+                          eHoje && e.categoria === 'oficial' ? 'bg-[#0B6B3A] text-white' : estiloCategoria(e.categoria).chip,
                         )}
                       >
                         {e.titulo}
@@ -493,7 +550,7 @@ export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregan
                       key={e.id}
                       type="button"
                       onClick={() => onAbrir(e)}
-                      className={cn('block w-full rounded-md px-2 py-1 text-left text-[11px]', CATEGORIAS_EVENTO[e.categoria].chip)}
+                      className={cn('block w-full rounded-md px-2 py-1 text-left text-[11px]', estiloCategoria(e.categoria).chip)}
                     >
                       <span className="block font-semibold">{e.dia_inteiro ? 'Todo o dia' : hora(e.inicio)}</span>
                       <span className="line-clamp-2">{e.titulo}</span>
@@ -515,22 +572,38 @@ export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregan
             <p className="py-10 text-center text-sm text-navy-400">Sem eventos em {MESES[cursor.getMonth()].toLowerCase()}.</p>
           ) : (
             eventos.map((e) => (
-              <button key={e.id} type="button" onClick={() => onAbrir(e)} className="flex w-full items-start gap-4 py-3 text-left hover:bg-navy-50/50">
-                <div className="w-14 shrink-0 text-center">
-                  <p className="text-[11px] font-semibold uppercase text-navy-400">{DIAS_CURTOS[new Date(e.inicio).getDay()]}</p>
-                  <p className="text-xl font-extrabold leading-none text-[#0A0A0A] dark:text-white">{new Date(e.inicio).getDate()}</p>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0A0A0A] dark:text-white">
-                    <PontoCategoria categoria={e.categoria} />
-                    <span className="truncate">{e.titulo}</span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-navy-400">
-                    {horario(e)}{e.local ? ` · ${e.local}` : ''} · {e.confirmados} confirmados
-                    {e.eu_confirmei && <span className="ml-1 font-semibold text-[#0B6B3A]">· Vou</span>}
-                  </p>
-                </div>
-              </button>
+              <div key={e.id} className="flex items-start gap-2 py-3 hover:bg-navy-50/50">
+                <button type="button" onClick={() => onAbrir(e)} className="flex min-w-0 flex-1 items-start gap-4 text-left">
+                  <div className="w-14 shrink-0 text-center">
+                    <p className="text-[11px] font-semibold uppercase text-navy-400">{DIAS_CURTOS[new Date(e.inicio).getDay()]}</p>
+                    <p className="text-xl font-extrabold leading-none text-[#0A0A0A] dark:text-white">{new Date(e.inicio).getDate()}</p>
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="flex items-center gap-2 text-sm font-semibold text-[#0A0A0A] dark:text-white">
+                      <PontoCategoria categoria={e.categoria} />
+                      <span className="truncate">{e.titulo}</span>
+                    </p>
+                    <p className="mt-0.5 text-xs text-navy-400">
+                      {horario(e)}{e.local ? ` · ${e.local}` : ''} · {e.confirmados} confirmados
+                      {e.eu_confirmei && <span className="ml-1 font-semibold text-[#0B6B3A]">· Vou</span>}
+                    </p>
+                  </div>
+                </button>
+                {(onEditar || onRemover) && (
+                  <div className="flex shrink-0 items-center gap-1 pt-1">
+                    {onEditar && (
+                      <button type="button" onClick={() => onEditar(e)} title="Editar" className="rounded-md p-2 text-navy-500 hover:bg-navy-100 hover:text-navy-800">
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    )}
+                    {onRemover && (
+                      <button type="button" onClick={() => onRemover(e)} title="Eliminar" className="rounded-md p-2 text-error-500 hover:bg-error-50">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             ))
           )}
         </div>
@@ -538,9 +611,9 @@ export function Calendario({ vista, onVista, cursor, onCursor, eventos, carregan
 
       {/* Legenda */}
       <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t border-navy-50 pt-3">
-        {ORDEM_CATEGORIAS.map((c) => (
+        {legendas.map((c) => (
           <span key={c} className="inline-flex items-center gap-1.5 text-[11px] text-navy-500">
-            <PontoCategoria categoria={c} /> {CATEGORIAS_EVENTO[c].label}
+            <PontoCategoria categoria={c} /> {estiloCategoria(c).label}
           </span>
         ))}
       </div>
@@ -563,8 +636,8 @@ export function EventoDetalhe({ evento, isAdmin, onFechar, onPresenca, aGuardarP
   return (
     <Dialog open onClose={onFechar} className="max-w-lg">
       <div className="flex flex-wrap items-center gap-2 pr-8">
-        <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', CATEGORIAS_EVENTO[evento.categoria].chip)}>
-          {CATEGORIAS_EVENTO[evento.categoria].label}
+        <span className={cn('rounded-full px-2.5 py-0.5 text-[11px] font-semibold', estiloCategoria(evento.categoria).chip)}>
+          {estiloCategoria(evento.categoria).label}
         </span>
         {evento.destaque && (
           <span className="inline-flex items-center gap-1 rounded-full bg-gold-50 px-2.5 py-0.5 text-[11px] font-semibold text-gold-700">
@@ -581,13 +654,18 @@ export function EventoDetalhe({ evento, isAdmin, onFechar, onPresenca, aGuardarP
         <p className="flex items-center gap-2"><Clock className="h-4 w-4 text-navy-400" />{diaCurto(inicio)} {inicio.getFullYear()} · {horario(evento)}</p>
         {evento.local && (
           <p className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 text-navy-400" />{evento.local}{evento.zona ? ` · ${ZONAS_EVENTO[evento.zona]}` : ''}
+            <MapPin className="h-4 w-4 text-navy-400" />{evento.local}{evento.zona ? ` · ${rotuloZona(evento.zona)}` : ''}
           </p>
         )}
         <p className="flex items-center gap-2"><Users className="h-4 w-4 text-navy-400" />{evento.confirmados} confirmados</p>
       </div>
 
-      {evento.descricao && <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-[#0A0A0A] dark:text-white/90">{evento.descricao}</p>}
+      {evento.descricao && (
+        <div
+          className="rich-text rich-text-preto mt-4 text-sm"
+          dangerouslySetInnerHTML={{ __html: textoParaHtml(evento.descricao) }}
+        />
+      )}
 
       <div className="mt-6 flex flex-wrap gap-2">
         <BotaoPresenca evento={evento} onPresenca={onPresenca} aGuardar={aGuardarPresenca} />
@@ -603,10 +681,8 @@ export function EventoDetalhe({ evento, isAdmin, onFechar, onPresenca, aGuardarP
 
       {isAdmin && (
         <div className="mt-5 flex justify-end gap-1 border-t border-navy-50 pt-3">
-          <Button variant="ghost" size="sm" onClick={onEditar} leftIcon={<Pencil className="h-4 w-4" />}>Editar</Button>
-          <Button variant="ghost" size="sm" onClick={onRemover} leftIcon={<Trash2 className="h-4 w-4 text-error-500" />}>
-            <span className="text-error-600">Remover</span>
-          </Button>
+          <Button variant="secondary" size="sm" onClick={onEditar} leftIcon={<Pencil className="h-4 w-4" />}>Editar</Button>
+          <Button variant="destructive" size="sm" onClick={onRemover} leftIcon={<Trash2 className="h-4 w-4" />}>Eliminar</Button>
         </div>
       )}
     </Dialog>
@@ -620,11 +696,23 @@ export function EventoDetalhe({ evento, isAdmin, onFechar, onPresenca, aGuardarP
 // Valor do Select de zona para "sem zona" (o Select não aceita string vazia como item).
 const SEM_ZONA = '__sem_zona';
 
-const OPCOES_CATEGORIA = ORDEM_CATEGORIAS.map((c) => ({ value: c, label: CATEGORIAS_EVENTO[c].filtro }));
-const OPCOES_ZONA = [
-  { value: SEM_ZONA, label: 'Sem zona' },
-  ...Object.entries(ZONAS_EVENTO).map(([value, label]) => ({ value, label })),
-];
+function juntarOpcoes(fixas: { value: string; label: string }[], daBd: string[], actual: string | null) {
+  const mapa = new Map(fixas.map((o) => [o.value, o.label]));
+  for (const v of daBd) if (v && !mapa.has(v)) mapa.set(v, v);
+  if (actual && actual !== SEM_ZONA && !mapa.has(actual)) mapa.set(actual, actual);
+  return [...mapa].map(([value, label]) => ({ value, label }));
+}
+
+function semAcento(s: string) {
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ');
+}
+
+/** Se o texto coincide com uma opção (chave ou rótulo), fica essa opção. Senão, o texto novo. */
+function resolverOpcao(texto: string, opcoes: { value: string; label: string }[]) {
+  const n = semAcento(texto);
+  const hit = opcoes.find((o) => semAcento(o.value) === n || semAcento(o.label) === n);
+  return hit?.value ?? texto.trim().replace(/\s+/g, ' ');
+}
 
 export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
   evento?: Evento;
@@ -634,7 +722,15 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
 }) {
   const base = diaInicial ? new Date(diaInicial.getFullYear(), diaInicial.getMonth(), diaInicial.getDate(), 9, 0) : null;
   const [titulo, setTitulo] = useState(evento?.titulo ?? '');
-  const [categoria, setCategoria] = useState<CategoriaEvento>(evento?.categoria ?? 'oficial');
+  const [categoria, setCategoria] = useState(evento?.categoria ?? 'oficial');
+  const [categoriasBd, setCategoriasBd] = useState<string[]>([]);
+  const [zonasBd, setZonasBd] = useState<string[]>([]);
+  useEffect(() => {
+    eventosService.opcoes().then((o) => {
+      setCategoriasBd(o.categorias);
+      setZonasBd(o.zonas);
+    }).catch(() => {});
+  }, []);
   const [diaInteiro, setDiaInteiro] = useState(evento?.dia_inteiro ?? false);
   const [inicio, setInicio] = useState<Date | null>(evento ? new Date(evento.inicio) : base);
   const [fim, setFim] = useState<Date | null>(
@@ -654,6 +750,18 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
   useEffect(() => () => { if (previewRef.current) URL.revokeObjectURL(previewRef.current); }, []);
   const [destaque, setDestaque] = useState(evento?.destaque ?? false);
   const [aGuardar, setAGuardar] = useState(false);
+  const opcoesCategoria = useMemo(
+    () => juntarOpcoes(ORDEM_CATEGORIAS.map((c) => ({ value: c, label: CATEGORIAS_EVENTO[c].filtro })), categoriasBd, categoria),
+    [categoriasBd, categoria],
+  );
+  const opcoesZona = useMemo(
+    () => juntarOpcoes(
+      [{ value: SEM_ZONA, label: 'Sem zona' }, ...Object.entries(ZONAS_EVENTO).map(([value, label]) => ({ value, label }))],
+      zonasBd,
+      zona === SEM_ZONA ? null : zona,
+    ),
+    [zonasBd, zona],
+  );
   const linkImagem = imagem.trim();
   const imagemCarregada = IMAGEM_APP.test(linkImagem);
   const linkInvalido = !!linkImagem && !linkImagemValido(linkImagem);
@@ -717,7 +825,7 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
       categoria,
       descricao: descricao.trim() || null,
       local: local.trim() || null,
-      zona: zona === SEM_ZONA ? null : (zona as ZonaEvento),
+      zona: zona === SEM_ZONA ? null : zona,
       link_online: link.trim() || null,
       imagem: linkImagem || null,
       inicio: ini.toISOString(),
@@ -740,7 +848,7 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
   }
 
   return (
-    <Dialog open onClose={onFechar} className="max-w-2xl">
+    <Dialog open onClose={onFechar} className="max-w-5xl">
       <h2 className="mb-4 text-lg font-semibold text-foreground">{evento ? 'Editar evento' : 'Criar evento'}</h2>
       <form onSubmit={submit} className="space-y-4">
         <FormField label="Título" required>
@@ -748,31 +856,25 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
         </FormField>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <FormField label="Categoria" required>
-            <Select items={OPCOES_CATEGORIA} value={categoria} onValueChange={(v) => v && setCategoria(v as CategoriaEvento)}>
-              <SelectTrigger className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OPCOES_CATEGORIA.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>
-                    {o.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <FormField label="Categoria" required hint="Se não existir, escreve o nome e escolhe Adicionar.">
+            <SearchableSelect
+              creatable
+              options={opcoesCategoria}
+              value={categoria}
+              onChange={(v) => setCategoria(resolverOpcao(v, opcoesCategoria))}
+              searchPlaceholder="Pesquisar ou escrever categoria"
+              emptyLabel="Nenhuma categoria"
+            />
           </FormField>
-          <FormField label="Zona" hint="Usada no filtro «Local».">
-            <Select items={OPCOES_ZONA} value={zona} onValueChange={(v) => setZona(v ?? SEM_ZONA)}>
-              <SelectTrigger className="h-10 w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {OPCOES_ZONA.map((o) => (
-                  <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <FormField label="Zona" hint="Se não existir, escreve o nome e escolhe Adicionar.">
+            <SearchableSelect
+              creatable
+              options={opcoesZona}
+              value={zona}
+              onChange={(v) => setZona(resolverOpcao(v, opcoesZona))}
+              searchPlaceholder="Pesquisar ou escrever zona"
+              emptyLabel="Nenhuma zona"
+            />
           </FormField>
         </div>
 
@@ -800,7 +902,13 @@ export function EventoForm({ evento, diaInicial, onFechar, onGuardado }: {
         </div>
 
         <FormField label="Descrição">
-          <Textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} maxLength={5000} autoResize placeholder="Agenda, objectivos, o que levar…" />
+          <RichTextEditor
+            value={descricao}
+            onChange={setDescricao}
+            placeholder="Agenda, objectivos, o que levar…"
+            maxLength={5000}
+            conteudoClassName="rich-text-preto"
+          />
         </FormField>
 
         <FormField label="Imagem" hint="Opcional. Aparece no cartão e no detalhe do evento.">

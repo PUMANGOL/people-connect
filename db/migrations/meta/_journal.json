@@ -232,6 +232,13 @@
       "when": 1794700000000,
       "tag": "0032_estrutura_colaboradores",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794800000000,
+      "tag": "0033_recrutamento_semanal",
+      "breakpoints": true
     }
   ]
 }

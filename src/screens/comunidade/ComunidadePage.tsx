@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Bell, CheckCheck, Megaphone, Plus, RefreshCw } from 'lucide-react';
+import { Megaphone, Plus, RefreshCw } from 'lucide-react';
 import { Button } from '@/src/components/ui/button';
 import { Dialog, ConfirmDialog } from '@/src/components/ui/dialog';
 import { Paginacao } from '@/src/components/ui/paginacao';
 import { SkeletonCard } from '@/src/components/ui/skeleton';
 import { toast } from '@/src/store';
 import { useAuthStore } from '@/src/store/auth.store';
-import { useNotificationsStore } from '@/src/store/notifications.store';
-import { NotificacoesLista, useMarcarTodasLidas } from '@/src/components/NotificacoesLista';
 import {
   comunidadeService, type ComunidadePost, type Reacao,
 } from '@/src/services/comunidade.service';
-import { NoticiaCartao, NoticiaDestaque, PostForm } from './noticias';
+import { NoticiaCartao, PostForm } from './noticias';
 
 const POR_PAGINA = 3;
 
@@ -132,8 +130,8 @@ export function FeedNoticias() {
 
   return (
     <>
-    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-      <div className="flex flex-wrap items-end justify-between gap-3 lg:col-start-1 lg:row-start-1">
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 id="noticias-titulo" className="scroll-mt-24 text-lg font-extrabold tracking-tight text-[#0A0A0A] dark:text-white">Notícias</h2>
           <p className="mt-1 text-sm text-navy-500">Publicações e comunicados da Pumangol.</p>
@@ -145,7 +143,7 @@ export function FeedNoticias() {
         )}
       </div>
 
-      <div className="min-w-0 lg:col-start-1 lg:row-start-2">
+      <div className="min-w-0">
       {loading ? (
         <div className="space-y-4">
           <SkeletonCard />
@@ -173,35 +171,19 @@ export function FeedNoticias() {
           {isAdmin && <p className="mt-1 text-xs text-navy-400">Usa Adicionar para criar a primeira publicação.</p>}
         </div>
       ) : (
-        <div className="space-y-4">
-          {/* Na primeira página, a publicação fixada ou mais recente fica em destaque. */}
-          {pagina === 0 && (
-            <NoticiaDestaque
-              post={posts[0]}
+        <div className="grid items-stretch gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {posts.map((post) => (
+            <NoticiaCartao
+              key={post.id}
+              post={post}
               isAdmin={isAdmin}
-              onAbrir={() => abrir(posts[0])}
-              onGostar={() => gostar(posts[0])}
-              onEditar={() => setEditar(posts[0])}
-              onFixar={() => alternarFixado(posts[0])}
-              onRemover={() => setConfirmar(posts[0])}
+              onAbrir={() => abrir(post)}
+              onGostar={() => gostar(post)}
+              onEditar={() => setEditar(post)}
+              onFixar={() => alternarFixado(post)}
+              onRemover={() => setConfirmar(post)}
             />
-          )}
-          {(pagina === 0 ? posts.slice(1) : posts).length > 0 && (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {(pagina === 0 ? posts.slice(1) : posts).map((post) => (
-                <NoticiaCartao
-                  key={post.id}
-                  post={post}
-                  isAdmin={isAdmin}
-                  onAbrir={() => abrir(post)}
-                  onGostar={() => gostar(post)}
-                  onEditar={() => setEditar(post)}
-                  onFixar={() => alternarFixado(post)}
-                  onRemover={() => setConfirmar(post)}
-                />
-              ))}
-            </div>
-          )}
+          ))}
         </div>
       )}
       {!loading && !erro && (
@@ -214,8 +196,6 @@ export function FeedNoticias() {
         />
       )}
       </div>
-
-      <NotificacoesColuna />
     </div>
 
       {criar && (
@@ -256,37 +236,5 @@ export function FeedNoticias() {
         loading={removendo}
       />
     </>
-  );
-}
-
-/** Coluna direita do início: as mesmas notificações do sino. */
-export function NotificacoesColuna() {
-  const unreadCount = useNotificationsStore((st) => st.unreadCount);
-  const marcarTodasLidas = useMarcarTodasLidas();
-
-  return (
-    <aside className="hidden flex-col rounded-xl border border-navy-100 bg-white lg:col-start-2 lg:row-start-2 lg:flex">
-      <div className="flex items-center justify-between border-b border-navy-50 px-6 pb-4 pt-6">
-        <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-navy-500" />
-          <h2 className="text-sm font-semibold text-navy-800">Notificações</h2>
-          {unreadCount > 0 && (
-            <span className="rounded-full bg-brand-red-500 px-1.5 py-0.5 text-[10px] font-bold text-white">{unreadCount}</span>
-          )}
-        </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={marcarTodasLidas}
-            className="flex items-center gap-1 text-xs text-navy-500 transition-colors hover:text-navy-700"
-          >
-            <CheckCheck className="h-3.5 w-3.5" /> Marcar todas
-          </button>
-        )}
-      </div>
-      <div>
-        <NotificacoesLista limite={15} />
-      </div>
-    </aside>
   );
 }

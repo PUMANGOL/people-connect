@@ -8,10 +8,10 @@ import { toast } from '@/src/store';
 import { useAuthStore } from '@/src/store/auth.store';
 import { cn } from '@/lib/utils';
 import { proximosFeriados } from '@/src/lib/feriados-angola';
-import { eventosService, type CategoriaEvento, type Evento, type ZonaEvento } from '@/src/services/eventos.service';
+import { eventosService, type Evento, type ZonaEvento } from '@/src/services/eventos.service';
 import {
-  CATEGORIAS_EVENTO, ORDEM_CATEGORIAS, ZONAS_EVENTO,
-  Calendario, EventoDestaque, EventoDetalhe, EventoForm, PontoCategoria,
+  CATEGORIAS_EVENTO, ORDEM_CATEGORIAS,
+  Calendario, EventoDestaque, EventoDetalhe, EventoForm, PontoCategoria, estiloCategoria,
   diaCurto, fimEfectivo, intervaloDaVista, quando, type Vista,
 } from './componentes';
 
@@ -29,7 +29,8 @@ export default function EventosPage() {
   const [cartao, setCartao] = useState(0);
   const [meus, setMeus] = useState<Evento[]>([]);
 
-  const [categoria, setCategoria] = useState<CategoriaEvento | null>(null);
+  const [categoria, setCategoria] = useState<string | null>(null);
+  const [categoriasExtra, setCategoriasExtra] = useState<string[]>([]);
   const [zona, setZona] = useState<ZonaEvento | null>(null);
   const [quandoFiltro, setQuandoFiltro] = useState<'todos' | 'ainda' | 'passados'>('todos');
 
@@ -55,7 +56,12 @@ export default function EventosPage() {
   }, [chaveIntervalo]);
 
   const carregarLaterais = useCallback(async () => {
-    setMeus(await eventosService.meus().catch(() => [] as Evento[]));
+    const [lista, opcoes] = await Promise.all([
+      eventosService.meus().catch(() => [] as Evento[]),
+      eventosService.opcoes().catch(() => null),
+    ]);
+    setMeus(lista);
+    if (opcoes) setCategoriasExtra(opcoes.categorias.filter((c) => !(c in CATEGORIAS_EVENTO)));
   }, []);
 
   useEffect(() => { carregarCalendario(); }, [carregarCalendario]);
@@ -128,7 +134,7 @@ export default function EventosPage() {
     setRemovendo(true);
     try {
       await eventosService.remover(remover.id);
-      toast.success('Evento removido', remover.titulo);
+      toast.success('Evento eliminado', remover.titulo);
       setRemover(null);
       setAberto(null);
       recarregarTudo();
@@ -165,9 +171,9 @@ export default function EventosPage() {
       <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-2">
           <ChipFiltro activo={!categoria} onClick={() => setCategoria(null)}>Todos</ChipFiltro>
-          {ORDEM_CATEGORIAS.map((c) => (
+          {[...ORDEM_CATEGORIAS, ...categoriasExtra].map((c) => (
             <ChipFiltro key={c} activo={categoria === c} onClick={() => setCategoria(categoria === c ? null : c)}>
-              <PontoCategoria categoria={c} /> {CATEGORIAS_EVENTO[c].filtro}
+              <PontoCategoria categoria={c} /> {estiloCategoria(c).filtro}
             </ChipFiltro>
           ))}
         </div>
@@ -188,6 +194,8 @@ export default function EventosPage() {
               onAbrir={() => setAberto(eventoCartao)}
               onPresenca={alternarPresenca}
               aGuardarPresenca={aGuardarPresenca === eventoCartao.id}
+              onEditar={isAdmin ? () => setForm({ evento: eventoCartao }) : undefined}
+              onRemover={isAdmin ? () => setRemover(eventoCartao) : undefined}
               navegacao={{
                 indice: Math.min(cartao, cartoes.length - 1),
                 total: cartoes.length,
@@ -217,6 +225,8 @@ export default function EventosPage() {
             carregando={carregando}
             onAbrir={setAberto}
             onCriarNoDia={isAdmin ? (dia) => setForm({ dia }) : undefined}
+            onEditar={isAdmin ? (evento) => setForm({ evento }) : undefined}
+            onRemover={isAdmin ? setRemover : undefined}
           />
         </div>
 
@@ -289,9 +299,9 @@ export default function EventosPage() {
         open={!!remover}
         onClose={() => setRemover(null)}
         onConfirm={confirmarRemocao}
-        title="Remover evento?"
-        description={remover ? `O evento "${remover.titulo}" e as presenças confirmadas serão removidos.` : ''}
-        confirmLabel="Sim, remover"
+        title="Eliminar evento?"
+        description={remover ? `O evento "${remover.titulo}" e as presenças confirmadas serão eliminados.` : ''}
+        confirmLabel="Sim, eliminar"
         destructive
         loading={removendo}
       />

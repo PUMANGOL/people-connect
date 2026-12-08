@@ -377,47 +377,11 @@ interface NoticiaProps {
   onRemover: () => void;
 }
 
-/** Notícia em destaque (a primeira do feed: fixada ou a mais recente). */
-export function NoticiaDestaque({ post, isAdmin, onAbrir, onGostar, onEditar, onFixar, onRemover }: NoticiaProps) {
-  const texto = useMemo(() => textoSimples(post.conteudo), [post.conteudo]);
-  return (
-    <article id={`post-${post.id}`} className="scroll-mt-20 overflow-hidden rounded-2xl border border-navy-100 bg-white shadow-card">
-      <CapaNoticia post={post} destaque />
-      <div className="p-6 sm:p-7">
-        {post.titulo && (
-          <h2 className="text-xl font-extrabold leading-tight tracking-tight text-[#0A0A0A] dark:text-white sm:text-2xl">{post.titulo}</h2>
-        )}
-        <p className={cn('line-clamp-3 text-[15px] leading-relaxed text-[#0A0A0A] dark:text-white', post.titulo && 'mt-3')}>{texto}</p>
-
-        <div className="mt-5 flex items-center gap-3">
-          <PerfilLink id={post.autor_id}>
-            <Avatar name={autorDe(post)} size="md" />
-          </PerfilLink>
-          <p className="min-w-0 text-xs text-navy-400">
-            <PerfilLink id={post.autor_id} className="font-semibold text-navy-800 hover:underline">{autorDe(post)}</PerfilLink>
-            {' · '}{dataNoticia(post.created_at, true)} · {minutosLeitura(texto)} min de leitura
-          </p>
-        </div>
-
-        <div className="mt-5 flex flex-wrap items-center gap-2 border-t border-navy-50 pt-5">
-          <Button variant="primary" onClick={onAbrir}>Ler publicação</Button>
-          <BotaoGosto post={post} onGostar={onGostar} />
-          <button type="button" onClick={onAbrir} title="Comentários" className={cn(BOTAO_CONTADOR, 'text-navy-600 hover:bg-navy-50')}>
-            <MessageCircle className="h-4 w-4" />
-            <span className="tabular-nums">{post.total_comentarios}</span>
-          </button>
-          {isAdmin && <AccoesAdmin post={post} onFixar={onFixar} onEditar={onEditar} onRemover={onRemover} className="ml-auto" />}
-        </div>
-      </div>
-    </article>
-  );
-}
-
-/** Cartão compacto da grelha. Clicar abre a publicação; o gosto funciona sem abrir. */
+/** Cartão da grelha. A primeira da página é a em destaque (fixada ou a mais recente), no mesmo tamanho. Clicar abre a publicação; o gosto funciona sem abrir. */
 export function NoticiaCartao({ post, isAdmin, onAbrir, onGostar, onEditar, onFixar, onRemover }: NoticiaProps) {
   const texto = useMemo(() => textoSimples(post.conteudo), [post.conteudo]);
   return (
-    <article id={`post-${post.id}`} className="group flex scroll-mt-20 flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white transition hover:shadow-card">
+    <article id={`post-${post.id}`} className="group flex h-full scroll-mt-20 flex-col overflow-hidden rounded-2xl border border-navy-100 bg-white transition hover:shadow-card">
       <button
         type="button"
         onClick={onAbrir}

@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useState, useMemo, useRef, type ReactNode } from 'react';
 import {
   Upload, FileSpreadsheet, CheckCircle2, XCircle, AlertTriangle,
   Users, ChevronRight,
@@ -13,6 +13,7 @@ import { normalizeCandidatosRows } from '@/src/lib/candidatos-import';
 import { parseAllSheets, findSheetName, type ParsedWorkbook } from '@/src/lib/excel-import';
 import { validateExcelFile } from '@/lib/validators';
 import { useRecrutamentoSemanalStore } from '@/src/store/recrutamento-semanal.store';
+import { erroPedido } from '@/src/lib/erro-pedido';
 import { toast } from '@/src/store';
 import type { RegistoSemanal } from '@/lib/types';
 import { motion } from 'motion/react';
@@ -48,7 +49,8 @@ const KPI_BORDER: Record<string, string> = {
 
 export default function DashboardSemanalPage() {
   const navigate = useNavigate();
-  const { registos, candidatos, importadoEm, setRegistos, setCandidatos } = useRecrutamentoSemanalStore();
+  const { registos, candidatos, importadoEm, carregado, carregar, importar } = useRecrutamentoSemanalStore();
+  useEffect(() => { void carregar(); }, [carregar]);
   const [showImportModal, setShowImportModal] = useState(false);
   const [filtroDireccao, setFiltroDireccao] = useState('');
   const [filtroStatus, setFiltroStatus] = useState('');
@@ -188,18 +190,18 @@ export default function DashboardSemanalPage() {
     }
 
     const { registos: novos, ignoradas } = normalizeBDRecrutamentoRows(workbook.sheets[bdName]);
-    setRegistos(novos, new Date().toISOString());
 
     let candidatosCount = 0;
+    let novosCandidatos: ReturnType<typeof normalizeCandidatosRows>['candidatos'] = [];
     const candName = findSheetName(workbook, SHEET_CANDIDATOS);
     if (candName) {
-      const { candidatos: novosCandidatos, ignoradas: candIgn } = normalizeCandidatosRows(workbook.sheets[candName]);
-      setCandidatos(novosCandidatos);
+      const lidos = normalizeCandidatosRows(workbook.sheets[candName]);
+      novosCandidatos = lidos.candidatos;
       candidatosCount = novosCandidatos.length;
-      if (candIgn > 0) erros.push(`${candIgn} linha(s) da aba "Candidatos" ignoradas (sem nome).`);
-    } else {
-      setCandidatos([]);
+      if (lidos.ignoradas > 0) erros.push(`${lidos.ignoradas} linha(s) da aba "Candidatos" ignoradas (sem nome).`);
     }
+
+    await importar(novos, novosCandidatos);
 
     if (ignoradas > 0) erros.push(`${ignoradas} linha(s) sem "Referência da Vaga" ignoradas.`);
     return { criadas: novos.length, ignoradas, candidatos: candidatosCount, erros };
@@ -238,12 +240,14 @@ export default function DashboardSemanalPage() {
         </div>
       </motion.div>
 
-      {registos.length === 0 ? (
+      {!carregado ? (
+        <p className="text-sm text-navy-400">A carregar o dashboard…</p>
+      ) : registos.length === 0 ? (
         <motion.div variants={staggerItem}>
           <EmptyState
             icon={<FileSpreadsheet className="w-8 h-8" />}
             title="Importe um ficheiro Excel para visualizar o dashboard"
-            description={`O ficheiro deve conter a folha "${SHEET_BD}". Se incluir também uma folha "${SHEET_CANDIDATOS}", os candidatos ficam automaticamente disponíveis no submódulo Candidatos.`}
+            description={`O ficheiro deve conter a folha "${SHEET_BD}". Depois de importado, o painel fica disponível para quem tem acesso a esta página. Se incluir também uma folha "${SHEET_CANDIDATOS}", os candidatos ficam no submódulo Candidatos.`}
             action={{ label: 'Importar Excel', onClick: () => setShowImportModal(true) }}
           />
         </motion.div>
@@ -732,7 +736,8 @@ function MultiSheetImportModal({ onClose, onImport, onDone }: MultiSheetImportMo
         toast.warning('Nada importado', 'Nenhuma vaga válida foi encontrada.');
       }
     } catch (err) {
-      toast.error('Erro na importação', err instanceof Error ? err.message : 'Não foi possível importar o ficheiro.');
+      const { msg, jaNotificado } = erroPedido(err, 'Não foi possível importar o ficheiro.');
+      if (!jaNotificado) toast.error('Erro na importação', msg);
     } finally {
       setImporting(false);
     }

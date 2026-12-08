@@ -22,6 +22,8 @@ export function SearchableSelect({
   disabled,
   error,
   menuClassName,
+  creatable = false,
+  createLabel = (texto) => `Adicionar «${texto}»`,
 }: {
   options: SearchableOption[];
   value?: string;
@@ -32,6 +34,9 @@ export function SearchableSelect({
   disabled?: boolean;
   error?: string;
   menuClassName?: string;
+  /** Quando a pesquisa não coincide com nenhuma opção, permite escolher o texto escrito. */
+  creatable?: boolean;
+  createLabel?: (texto: string) => string;
 }) {
   const [aberto, setAberto] = useState(false);
   const [pesquisa, setPesquisa] = useState('');
@@ -45,6 +50,10 @@ export function SearchableSelect({
     if (!q) return options;
     return options.filter((o) => normalizar(`${o.label} ${o.hint ?? ''}`).includes(q));
   }, [options, pesquisa]);
+
+  const textoNovo = pesquisa.trim().replace(/\s+/g, ' ').slice(0, 80);
+  const jaExiste = !!textoNovo && options.some((o) => normalizar(o.label) === normalizar(textoNovo) || normalizar(o.value) === normalizar(textoNovo));
+  const podeCriar = creatable && textoNovo.length > 0 && !jaExiste;
 
   useEffect(() => {
     if (!aberto) return;
@@ -88,7 +97,7 @@ export function SearchableSelect({
 
       {aberto && (
         <div
-          className="absolute left-0 right-0 top-full z-30 mt-1 overflow-hidden rounded-md border border-navy-100 bg-white shadow-lg"
+          className="absolute left-0 top-full z-30 mt-1 w-max min-w-full max-w-[min(42rem,calc(100vw-2rem))] overflow-hidden rounded-md border border-navy-100 bg-white shadow-lg"
           onKeyDown={(e) => {
             if (e.key === 'Escape') {
               e.stopPropagation();
@@ -100,13 +109,31 @@ export function SearchableSelect({
             <input
               ref={campo}
               value={pesquisa}
+              maxLength={80}
               onChange={(e) => setPesquisa(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                if (podeCriar) escolher(textoNovo);
+                else if (filtradas.length === 1) escolher(filtradas[0].value);
+              }}
               placeholder={searchPlaceholder}
               className="h-8 w-full rounded-md border border-input bg-white px-2.5 text-sm outline-none focus:border-navy-500"
             />
           </div>
           <ul role="listbox" className={cn('max-h-36 overflow-y-auto py-1', menuClassName)}>
-            {filtradas.length === 0 ? (
+            {podeCriar && (
+              <li>
+                <button
+                  type="button"
+                  onClick={() => escolher(textoNovo)}
+                  className="flex w-full px-3 py-1.5 text-left text-sm font-medium text-[#0B6B3A] hover:bg-[#F1FAF5]"
+                >
+                  {createLabel(textoNovo)}
+                </button>
+              </li>
+            )}
+            {filtradas.length === 0 && !podeCriar ? (
               <li className="px-3 py-2 text-sm text-navy-400">{emptyLabel}</li>
             ) : (
               filtradas.map((opt) => {
@@ -119,11 +146,11 @@ export function SearchableSelect({
                       aria-selected={activo}
                       onClick={() => escolher(opt.value)}
                       className={cn(
-                        'flex w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm text-navy-800 hover:bg-navy-50',
+                        'flex w-max min-w-full items-center justify-between gap-3 px-3 py-1.5 text-left text-sm text-navy-800 hover:bg-navy-50',
                         activo && 'bg-navy-50 font-medium',
                       )}
                     >
-                      <span className="truncate">{opt.label}</span>
+                      <span className="whitespace-nowrap">{opt.label}</span>
                       {opt.hint && <span className="shrink-0 text-xs text-navy-400">{opt.hint}</span>}
                     </button>
                   </li>

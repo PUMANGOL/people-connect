@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { Users, Search, FileSpreadsheet, UserPlus, Check, X, RotateCcw, KeyRound } from 'lucide-react';
@@ -38,7 +38,8 @@ const ESTADO_OPTIONS = [
 
 export default function CandidatosPage() {
   const navigate = useNavigate();
-  const { candidatos, updateEstado, updateCandidato } = useRecrutamentoSemanalStore();
+  const { candidatos, carregado, carregar, updateEstado, updateCandidato } = useRecrutamentoSemanalStore();
+  useEffect(() => { void carregar(); }, [carregar]);
   const [filtros, setFiltros] = useState({ estado: '', search: '' });
   const [criando, setCriando] = useState<CandidatoImportado | null>(null);
   const [credenciais, setCredenciais] = useState<Credenciais | null>(null);
@@ -61,12 +62,12 @@ export default function CandidatosPage() {
         telefone: c.telefone,
         data_prevista_entrada: data,
       });
-      updateCandidato(c.id, { admissao_id: processo.id });
+      await updateCandidato(c.id, { admissao_id: processo.id });
       navigate(`/admissao/${processo.id}`);
     } catch (err) {
       const processoId = axios.isAxiosError(err) ? err.response?.data?.processo_id : null;
       if (typeof processoId === 'string') {
-        updateCandidato(c.id, { admissao_id: processoId });
+        await updateCandidato(c.id, { admissao_id: processoId });
         navigate(`/admissao/${processoId}`);
         return;
       }
@@ -108,7 +109,9 @@ export default function CandidatosPage() {
         </Button>
       </motion.div>
 
-      {candidatos.length === 0 ? (
+      {!carregado ? (
+        <p className="text-sm text-navy-400">A carregar candidatos…</p>
+      ) : candidatos.length === 0 ? (
         <EmptyState
           icon={<Users className="w-8 h-8" />}
           title="Nenhum candidato importado"
@@ -241,7 +244,7 @@ export default function CandidatosPage() {
           candidato={criando}
           onClose={() => setCriando(null)}
           onCreated={(cred) => {
-            if (criando) updateCandidato(criando.id, { colaborador_id: 'created' });
+            if (criando) void updateCandidato(criando.id, { colaborador_id: 'created' });
             setCriando(null);
             setCredenciais(cred);
           }}

@@ -16,7 +16,7 @@ const PILARES = ['Pessoas', 'Cultura', 'Saúde', 'Desenvolvimento'] as const;
 const campoClass =
   'flex h-11 items-center overflow-hidden rounded-md border border-input bg-white transition-[border-color,box-shadow] duration-150 focus-within:border-primary focus-within:shadow-focus';
 const inputClass =
-  'login-input h-full min-w-0 w-full appearance-none border-0 bg-transparent text-[0.9375rem] text-foreground outline-none placeholder:text-neutral-400';
+  'login-input h-full min-w-0 w-full appearance-none border-0 bg-transparent text-base text-foreground outline-none placeholder:text-neutral-400';
 
 function destaquePessoas(slogan: string) {
   const marca = 'pessoas';
@@ -157,11 +157,11 @@ export default function Login() {
           <div className="flex items-center gap-3">
             <img src="/people-connect-emblema.png" alt="" className="h-11 w-auto sm:h-12" />
             <div className="leading-tight">
-              <p className="text-xs font-semibold uppercase tracking-[0.06em] text-white/60">Pumangol</p>
-              <p className="text-xl font-semibold leading-[1.3] tracking-[-0.02em]">People Connect</p>
+              <p className="text-[0.6875rem] font-medium uppercase tracking-[0.14em] text-white/55">Pumangol</p>
+              <p className="text-[1.375rem] font-semibold leading-tight tracking-[-0.02em] sm:text-2xl">People Connect</p>
             </div>
           </div>
-          <p className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-medium tracking-[0.04em] text-white/90 lg:inline-flex">
+          <p className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 text-sm font-medium text-white/90 lg:inline-flex">
             <span className="lp-live" aria-hidden />
             Pessoas e Cultura
           </p>
@@ -172,14 +172,14 @@ export default function Login() {
         </div>
 
         <div className="relative hidden px-12 pb-8 pt-2 lg:block xl:px-16">
-          <p className="max-w-xl text-[2rem] font-bold leading-[1.15] tracking-[-0.02em]">
+          <p className="max-w-xl text-[1.625rem] font-semibold leading-[1.25] tracking-[-0.02em] xl:text-[1.875rem]">
             {destaquePessoas(APP_SLOGAN)}
           </p>
-          <p className="lp-lede mt-4 max-w-md text-[0.9375rem] font-normal leading-[1.6] text-white/75">
+          <p className="lp-lede mt-4 max-w-md text-base font-normal leading-relaxed text-white/80">
             Na Pumangol, cuidamos de cada pessoa desde o primeiro contacto — porque acreditamos
             que é nas pessoas que construímos o nosso futuro.
           </p>
-          <p className="mt-6 text-[0.9375rem] leading-[1.6] text-white/80">
+          <p className="mt-5 text-sm font-medium leading-relaxed text-white/65">
             {PILARES.map((pilar, i) => (
               <span key={pilar}>
                 {i > 0 && <span className="mx-2.5 text-white/35">·</span>}
@@ -203,9 +203,9 @@ export default function Login() {
 
         <div className="flex flex-1 items-center justify-center px-5 py-8 sm:px-10">
           <div className="lp-in w-full max-w-[400px]">
-            <p className="mb-3 min-h-5 text-[0.8125rem] leading-[1.45] text-muted-foreground">{saudacao}</p>
-            <h1 className="text-[1.75rem] font-bold leading-[1.2] tracking-[-0.02em] text-navy-900">Iniciar sessão</h1>
-            <p className="mt-1.5 text-[0.9375rem] font-normal leading-[1.5] text-muted-foreground">
+            <p className="mb-2 min-h-5 text-sm font-medium leading-snug text-muted-foreground">{saudacao}</p>
+            <h1 className="text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.025em] text-navy-900 sm:text-[2rem]">Iniciar sessão</h1>
+            <p className="mt-2 text-base font-normal leading-relaxed text-muted-foreground">
               Entra com o email corporativo Pumangol.
             </p>
 
@@ -224,7 +224,7 @@ export default function Login() {
 
             <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
               <div>
-                <label htmlFor="login-email" className="mb-1.5 block text-[0.9375rem] font-semibold leading-[1.4] text-navy-800">
+                <label htmlFor="login-email" className="mb-1.5 block text-sm font-medium leading-snug text-navy-800">
                   Email corporativo
                 </label>
                 <div className={campoClass}>
@@ -233,7 +233,7 @@ export default function Login() {
                   </span>
                   <div className="relative min-w-0 flex-1 self-stretch">
                     {sugestao && (
-                      <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 text-[0.9375rem]">
+                      <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center overflow-hidden pr-3 text-base">
                         <span className="invisible whitespace-pre">{email}</span>
                         <span className="whitespace-pre text-neutral-400">{sugestao}</span>
                       </span>
@@ -256,19 +256,19 @@ export default function Login() {
                     />
                   </div>
                   {sugestao && (
-                    <span className="mr-3 shrink-0 text-[11px] text-neutral-400">Tab</span>
+                    <span className="mr-3 shrink-0 text-xs font-medium text-neutral-400">Tab</span>
                   )}
                 </div>
               </div>
 
               <div>
                 <div className="mb-1.5 flex items-baseline justify-between gap-3">
-                  <label htmlFor="login-password" className="text-[0.9375rem] font-semibold leading-[1.4] text-navy-800">
+                  <label htmlFor="login-password" className="text-sm font-medium leading-snug text-navy-800">
                     Password
                   </label>
                   <Link
                     to="/recuperar-password"
-                    className="text-[0.8125rem] font-semibold leading-[1.45] text-neutral-600 underline-offset-4 hover:text-navy-800 hover:underline"
+                    className="text-sm font-medium leading-snug text-neutral-600 underline-offset-4 hover:text-navy-800 hover:underline"
                   >
                     Esqueci-me
                   </Link>
@@ -306,25 +306,25 @@ export default function Login() {
                 )}
               </div>
 
-              <Button type="submit" variant="primary" className="lp-submit mt-1 h-11 w-full" loading={isLoggingIn}>
+              <Button type="submit" variant="primary" className="lp-submit mt-1 h-11 w-full text-base font-semibold" loading={isLoggingIn}>
                 {isLoggingIn ? 'A entrar…' : 'Entrar'}
               </Button>
             </form>
 
-            <p className="mt-4 text-center text-[0.8125rem] leading-[1.45] text-muted-foreground">
+            <p className="mt-5 text-center text-sm leading-relaxed text-muted-foreground">
               Ainda sem palavra-passe?{' '}
               <Link to="/primeiro-acesso" className="font-semibold text-navy-800 underline-offset-4 hover:underline">
                 Primeiro Acesso
               </Link>
             </p>
 
-            <p className="mt-6 text-center text-[0.8125rem] leading-[1.45] text-muted-foreground">
+            <p className="mt-6 text-center text-sm leading-relaxed text-muted-foreground">
               Sem acesso? Contacta a <span className="font-medium text-neutral-700">Direcção de Pessoas e Cultura</span>.
             </p>
           </div>
         </div>
 
-        <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-neutral-200 px-5 py-4 text-xs font-medium tracking-[0.04em] text-neutral-500 sm:px-8">
+        <footer className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t border-neutral-200 px-5 py-4 text-[0.8125rem] font-normal leading-snug text-neutral-500 sm:px-8">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-neutral-500" />
             Ligação segura · Acesso reservado a colaboradores

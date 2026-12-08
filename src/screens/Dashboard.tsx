@@ -35,8 +35,10 @@ function progressStatus(pct: number): 'success' | 'warning' | 'error' | 'neutral
 
 export default function Dashboard() {
   const navigate = useNavigate();
-  const { registos, importadoEm } = useRecrutamentoSemanalStore();
+  const { registos, importadoEm, carregado, carregar } = useRecrutamentoSemanalStore();
   const [data, setData] = useState<DashboardData>({ loading: true, colaboradores: [], trilhos: [] });
+
+  useEffect(() => { void carregar(); }, [carregar]);
 
   useEffect(() => {
     let cancelled = false;
@@ -151,7 +153,9 @@ export default function Dashboard() {
               </Button>
             </CardHeader>
             <CardContent>
-              {recrutamentoResumo.total === 0 ? (
+              {!carregado ? (
+                <p className="py-8 text-center text-sm text-navy-400">A carregar recrutamento…</p>
+              ) : recrutamentoResumo.total === 0 ? (
                 <EmptyState
                   className="py-8"
                   icon={<FileSpreadsheet className="w-6 h-6" />}

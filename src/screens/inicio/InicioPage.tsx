@@ -3,6 +3,12 @@ import { podeVerRota } from '@/lib/paginas';
 import { useAuthStore } from '@/src/store/auth.store';
 import { FeedNoticias } from '@/src/screens/comunidade/ComunidadePage';
 
+const PLATAFORMAS = [
+  { src: '/my-pumangol.png', alt: 'my Pumangol', href: 'https://portal.pumangol.co.ao/pt/' },
+  { src: '/upstanding.png', alt: 'Upstanding', href: 'https://colaborador.pumangol.co.ao/Portal/' },
+  { src: '/saude-bem-estar.png', alt: 'Saúde e Bem-estar', href: 'https://pumangol-saude-bem-estar.netlify.app/actividades' },
+] as const;
+
 export default function InicioPage() {
   const user = useAuthStore((s) => s.user);
   const primeiro = user?.nome?.trim().split(/\s+/)[0];
@@ -44,11 +50,28 @@ export default function InicioPage() {
             </p>
             {verNoticias ? (
               <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
-                As notícias da Pumangol ficam aqui, logo abaixo.
+                As notícias da Pumangol ficam nesta página.
               </p>
             ) : null}
           </div>
         </div>
+      </section>
+
+      <section aria-labelledby="links-uteis" className="space-y-4">
+        <h2 id="links-uteis" className="text-sm font-semibold text-navy-800">Links úteis</h2>
+        <nav aria-label="Links úteis" className="flex flex-wrap items-center gap-x-10 gap-y-6">
+          {PLATAFORMAS.map((plataforma) => (
+            <a
+              key={plataforma.href}
+              href={plataforma.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6B3A] focus-visible:ring-offset-2"
+            >
+              <img src={plataforma.src} alt={plataforma.alt} className="h-14 w-auto max-w-[220px] object-contain sm:h-16" />
+            </a>
+          ))}
+        </nav>
       </section>
 
       {verNoticias && <FeedNoticias />}

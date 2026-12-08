@@ -870,9 +870,9 @@ export const eventos = pgTable('eventos', {
   id: uuid('id').primaryKey().defaultRandom(),
   titulo: text('titulo').notNull(),
   descricao: text('descricao'),
-  // oficial | formacao | comunidade | obrigatorio | bem_estar (ver CATEGORIAS_EVENTO no frontend)
+  // Chave conhecida (oficial | formacao | comunidade | obrigatorio | bem_estar) ou nome livre escrito no formulário.
   categoria: text('categoria').notNull().default('oficial'),
-  // Local livre (ex.: "Auditório Sede") + zona para o filtro (sede | talatona | academia | postos | online)
+  // Local livre (ex.: "Auditório Sede"). Zona: chave conhecida (sede | talatona | academia | postos | online) ou nome livre.
   local: text('local'),
   zona: text('zona'),
   // Link da reunião online (Microsoft Teams)
@@ -889,6 +889,59 @@ export const eventos = pgTable('eventos', {
   updatedAt: ts('updated_at').notNull().defaultNow(),
 }, (t) => [
   index('eventos_inicio_idx').on(t.inicio),
+]);
+
+// Dashboard semanal de recrutamento — uma importação de Excel partilhada
+// por quem tem acesso à página (não fica só no browser de quem importou).
+export const recrutamentoSemanal = pgTable('recrutamento_semanal', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  importadoEm: ts('importado_em').notNull().defaultNow(),
+  importadoPor: uuid('importado_por').references(() => utilizadores.id, { onDelete: 'set null' }),
+});
+
+export const recrutamentoSemanalVaga = pgTable('recrutamento_semanal_vaga', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  importacaoId: uuid('importacao_id').notNull().references(() => recrutamentoSemanal.id, { onDelete: 'cascade' }),
+  ordem: integer('ordem').notNull(),
+  referencia: text('referencia').notNull(),
+  funcao: text('funcao').notNull(),
+  direccao: text('direccao').notNull(),
+  departamento: text('departamento'),
+  tipoVaga: text('tipo_vaga'),
+  orcamento: text('orcamento'),
+  aprovUpst: text('aprov_upst'),
+  aprovFin: text('aprov_fin'),
+  responsavel: text('responsavel'),
+  status: text('status').notNull(),
+  prioridade: text('prioridade').notNull(),
+  critica: boolean('critica').notNull().default(false),
+  candidatos: integer('candidatos').notNull().default(0),
+  diasAberto: integer('dias_aberto'),
+  semCandidatos: boolean('sem_candidatos').notNull().default(false),
+  semOrcamento: boolean('sem_orcamento').notNull().default(false),
+  dataAbertura: date('data_abertura'),
+  dataFecho: date('data_fecho'),
+}, (t) => [
+  index('recrutamento_semanal_vaga_importacao_idx').on(t.importacaoId, t.ordem),
+]);
+
+export const recrutamentoSemanalCandidato = pgTable('recrutamento_semanal_candidato', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  importacaoId: uuid('importacao_id').notNull().references(() => recrutamentoSemanal.id, { onDelete: 'cascade' }),
+  ordem: integer('ordem').notNull(),
+  nome: text('nome').notNull(),
+  funcao: text('funcao'),
+  departamento: text('departamento'),
+  email: text('email'),
+  telefone: text('telefone'),
+  origem: text('origem'),
+  data: date('data'),
+  estado: text('estado').notNull().default('em_analise'),
+  colaboradorId: text('colaborador_id'),
+  admissaoId: uuid('admissao_id'),
+  observacoes: text('observacoes'),
+}, (t) => [
+  index('recrutamento_semanal_candidato_importacao_idx').on(t.importacaoId, t.ordem),
 ]);
 
 /**
