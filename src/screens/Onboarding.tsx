@@ -17,6 +17,7 @@ import { colaboradoresService, trilhosService, type Trilho, type Credenciais } f
 import { useCandidatosMentor } from '@/src/hooks/use-candidatos-mentor';
 import { MentorFichaCampos } from '@/src/components/MentorFichaCampos';
 import { CredenciaisDialog } from '@/src/components/shared/CredenciaisDialog';
+import { Checkbox } from '@/components/ui/checkbox';
 import { SearchableSelect } from '@/src/components/ui/searchable-select';
 import { tempoExperiencia } from '@/src/lib/tempo-experiencia';
 import { ITENS_POR_PAGINA, Paginacao, juntarOpcoes } from '@/src/components/ui/paginacao';
@@ -66,6 +67,8 @@ export default function Onboarding() {
   const [atribuir, setAtribuir] = useState<Colaborador | null>(null);
   const [credenciais, setCredenciais] = useState<Credenciais | null>(null);
   const [aRemover, setARemover] = useState<{ id: string; nome: string } | null>(null);
+  const [confirmarMassa, setConfirmarMassa] = useState(false);
+  const [seleccionados, setSeleccionados] = useState<Set<string>>(() => new Set());
   const [removendo, setRemovendo] = useState(false);
 
   useEffect(() => {
@@ -74,6 +77,7 @@ export default function Onboarding() {
       setQ((actual) => {
         if (actual === proximo) return actual;
         setPagina(0);
+        setSeleccionados(new Set());
         return proximo;
       });
     }, 300);
@@ -152,6 +156,11 @@ export default function Onboarding() {
     try {
       await colaboradoresService.remove(aRemover.id);
       toast.success('Colaborador removido');
+      setSeleccionados((prev) => {
+        const next = new Set(prev);
+        next.delete(aRemover.id);
+        return next;
+      });
       setARemover(null);
       carregar();
     } catch {
@@ -167,9 +176,58 @@ export default function Onboarding() {
   const totalPaginas = Math.max(1, Math.ceil(total / ITENS_POR_PAGINA));
   const haFiltros = Boolean(q || filters.direccao || filters.funcao || filters.categoria || filters.estado);
 
+  const idsPagina = colaboradores.map((c) => c.id);
+  const todosDaPagina = idsPagina.length > 0 && idsPagina.every((id) => seleccionados.has(id));
+
+  function alternarSeleccao(id: string) {
+    setSeleccionados((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function alternarPagina() {
+    setSeleccionados((prev) => {
+      const next = new Set(prev);
+      if (todosDaPagina) idsPagina.forEach((id) => next.delete(id));
+      else idsPagina.forEach((id) => next.add(id));
+      return next;
+    });
+  }
+
+  async function removerSeleccionados() {
+    const ids = [...seleccionados];
+    if (ids.length === 0) return;
+    setRemovendo(true);
+    try {
+      const { removidos, falhas } = await colaboradoresService.removeVarios(ids);
+      if (removidos.length > 0 && falhas.length === 0) {
+        toast.success(removidos.length === 1 ? 'Colaborador removido' : `${removidos.length} colaboradores removidos`);
+      } else if (removidos.length > 0) {
+        toast.warning('Remoção parcial', `${removidos.length} removidos, ${falhas.length} não foram removidos.`);
+      } else {
+        toast.error('Não foi possível remover os colaboradores');
+      }
+      setSeleccionados((prev) => {
+        const next = new Set(prev);
+        removidos.forEach((id) => next.delete(id));
+        return next;
+      });
+      setConfirmarMassa(false);
+      if (removidos.length > 0) carregar();
+    } catch {
+      toast.error('Erro ao remover');
+    } finally {
+      setRemovendo(false);
+    }
+  }
+
   function filtrar(parcial: Partial<typeof filters>) {
     setFilters((actual) => ({ ...actual, ...parcial }));
     setPagina(0);
+    setSeleccionados(new Set());
   }
 
   return (
@@ -234,12 +292,56 @@ export default function Onboarding() {
           />
         ) : (
           <div className="space-y-3">
+            <div className="flex flex-col gap-3 rounded-xl border border-navy-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-2.5">
+                <Checkbox
+                  checked={todosDaPagina}
+                  onCheckedChange={() => alternarPagina()}
+                  disabled={removendo || colaboradores.length === 0}
+                  aria-label="Seleccionar todos os colaboradores desta página"
+                />
+                <button
+                  type="button"
+                  onClick={alternarPagina}
+                  disabled={removendo || colaboradores.length === 0}
+                  className="text-sm font-medium text-navy-700 disabled:opacity-50"
+                >
+                  Seleccionar página
+                </button>
+              </div>
+              {seleccionados.size > 0 && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-sm text-navy-500">
+                    {seleccionados.size === 1 ? '1 seleccionado' : `${seleccionados.size} seleccionados`}
+                  </span>
+                  <Button variant="ghost" size="sm" onClick={() => setSeleccionados(new Set())} disabled={removendo}>
+                    Limpar
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    leftIcon={<Trash2 className="h-4 w-4" />}
+                    onClick={() => setConfirmarMassa(true)}
+                    disabled={removendo}
+                  >
+                    Remover seleccionados
+                  </Button>
+                </div>
+              )}
+            </div>
             {colaboradores.map((col) => {
               const progresso = col.progresso_pct ?? 0;
               const status = getStatusIndicator((col.etapas_atrasadas ?? 0) > 0, progresso);
               const estadoConfig = ESTADO_ONBOARDING_CONFIG[col.estado_onboarding];
+              const seleccionado = seleccionados.has(col.id);
               return (
-                <div key={col.id} className="flex items-center gap-3 rounded-xl border border-navy-100 bg-white p-4 transition hover:shadow-card">
+                <div key={col.id} className={`flex items-center gap-3 rounded-xl border p-4 transition hover:shadow-card ${seleccionado ? 'border-navy-300 bg-navy-50' : 'border-navy-100 bg-white'}`}>
+                  <Checkbox
+                    checked={seleccionado}
+                    onCheckedChange={() => alternarSeleccao(col.id)}
+                    disabled={removendo}
+                    aria-label={`Seleccionar ${col.nome}`}
+                  />
                   <button onClick={() => navigate(`/onboarding/colaborador/${col.id}`)} className="flex flex-1 items-center gap-3 text-left">
                     <Avatar name={col.nome} size="md" />
                     <div className="min-w-0">
@@ -255,7 +357,7 @@ export default function Onboarding() {
                   <button onClick={() => setAtribuir(col)} title="Atribuir trilho" className="rounded-md p-1.5 text-navy-400 hover:bg-navy-50 hover:text-navy-700">
                     <RouteIcon className="h-4 w-4" />
                   </button>
-                  <button onClick={() => setARemover({ id: col.id, nome: col.nome })} title="Remover" className="rounded-md p-1.5 text-error-400 hover:bg-error-50 hover:text-error-600">
+                  <button onClick={() => setARemover({ id: col.id, nome: col.nome })} title="Remover" disabled={removendo} className="rounded-md p-1.5 text-error-400 hover:bg-error-50 hover:text-error-600 disabled:opacity-50">
                     <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
@@ -295,6 +397,20 @@ export default function Onboarding() {
         title="Remover colaborador"
         description={`Remover o colaborador "${aRemover?.nome ?? ''}"? Esta acção é irreversível: o progresso, as avaliações e a ficha do trabalhador são apagados.`}
         confirmLabel="Remover"
+        destructive
+        loading={removendo}
+      />
+      <ConfirmDialog
+        open={confirmarMassa}
+        onClose={() => !removendo && setConfirmarMassa(false)}
+        onConfirm={removerSeleccionados}
+        title={seleccionados.size === 1 ? 'Remover colaborador' : 'Remover colaboradores'}
+        description={
+          seleccionados.size === 1
+            ? 'Remover o colaborador seleccionado? Esta acção é irreversível: o progresso, as avaliações e a ficha do trabalhador são apagados.'
+            : `Remover ${seleccionados.size} colaboradores? Esta acção é irreversível: o progresso, as avaliações e as fichas dos trabalhadores são apagados.`
+        }
+        confirmLabel={seleccionados.size === 1 ? 'Remover' : `Remover ${seleccionados.size}`}
         destructive
         loading={removendo}
       />

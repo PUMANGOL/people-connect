@@ -259,6 +259,23 @@ export const colaboradoresService = {
   update: (id: string, p: Partial<{ nome: string; funcao: string; direccao: string; categoria: string; email: string; estado_onboarding: string }>) =>
     data<ColaboradorRow>(apiClient.patch(`/colaboradores/${id}`, p)),
   remove: (id: string) => data<{ ok: boolean }>(apiClient.delete(`/colaboradores/${id}`)),
+  /** Apaga vários colaboradores. Cada falha fica registada; o aviso é um só, no ecrã. */
+  removeVarios: async (ids: string[]) => {
+    const removidos: string[] = [];
+    const falhas: string[] = [];
+    const tamanho = 5;
+    for (let i = 0; i < ids.length; i += tamanho) {
+      const lote = ids.slice(i, i + tamanho);
+      const resultados = await Promise.allSettled(
+        lote.map((id) => data<{ ok: boolean }>(apiClient.delete(`/colaboradores/${id}`, { semAviso: true }))),
+      );
+      resultados.forEach((resultado, indice) => {
+        if (resultado.status === 'fulfilled') removidos.push(lote[indice]);
+        else falhas.push(lote[indice]);
+      });
+    }
+    return { removidos, falhas };
+  },
   atribuirTrilho: (id: string, trilhoId: string, etapas?: Array<{ ordem: number; data_inicio: string; data_fim: string }>) =>
     data<{ ok: boolean; trilho_id: string; etapas: number }>(apiClient.post(`/colaboradores/${id}/atribuir-trilho`, { trilho_id: trilhoId, etapas })),
   meuTrilho: () => data<MeuTrilho>(apiClient.get('/colaboradores/meu-trilho')),
