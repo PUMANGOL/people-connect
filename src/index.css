@@ -1759,6 +1759,19 @@
 
 /* Calendário (react-day-picker) é uma <table>: não leva o estilo global das tabelas
    (zebra, hover, padding, bordas). Fica com fundo liso; só o dia escolhido tem cor. */
+/* Links úteis: a faixa repete os logótipos e desloca metade da largura, em ciclo. */
+@keyframes links-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.links-marquee {
+  animation: links-marquee 42s linear infinite;
+}
+.links-marquee:hover,
+.links-marquee:focus-within {
+  animation-play-state: paused;
+}
+
 [data-slot="calendar"] table thead th,
 [data-slot="calendar"] table tbody td,
 [data-slot="calendar"] table tbody tr:nth-of-type(even) > td,

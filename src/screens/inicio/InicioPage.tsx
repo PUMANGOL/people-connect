@@ -7,7 +7,14 @@ const PLATAFORMAS = [
   { src: '/my-pumangol.png', alt: 'my Pumangol', href: 'https://portal.pumangol.co.ao/pt/' },
   { src: '/upstanding.png', alt: 'Upstanding', href: 'https://colaborador.pumangol.co.ao/Portal/' },
   { src: '/saude-bem-estar.png', alt: 'Saúde e Bem-estar', href: 'https://pumangol-saude-bem-estar.netlify.app/actividades' },
+  { src: '/catalogo-beneficios.png', alt: 'Catálogo de Benefícios', href: 'https://beacons.ai/pumangol/pumangol_rh' },
+  { src: '/academia.png', alt: 'Academia Pumangol', href: 'https://academia-pumangol.vercel.app/' },
+  { src: '/linkedin-learning.png', alt: 'LinkedIn Learning', href: 'https://www.linkedin.com/learning/', classe: 'h-7 sm:h-8' },
 ] as const;
+
+/** Duas voltas iguais: a animação anda metade da faixa e recomeça sem salto. Cada volta já repete os logótipos, para o mesmo poder aparecer duas vezes. */
+const FAIXA_LINKS = [...PLATAFORMAS, ...PLATAFORMAS, ...PLATAFORMAS, ...PLATAFORMAS];
+const LINKS_UNICOS = PLATAFORMAS.length * 2;
 
 export default function InicioPage() {
   const user = useAuthStore((s) => s.user);
@@ -59,19 +66,30 @@ export default function InicioPage() {
 
       <section aria-labelledby="links-uteis" className="space-y-4">
         <h2 id="links-uteis" className="text-sm font-semibold text-navy-800">Links úteis</h2>
-        <nav aria-label="Links úteis" className="flex flex-wrap items-center gap-x-10 gap-y-6">
-          {PLATAFORMAS.map((plataforma) => (
-            <a
-              key={plataforma.href}
-              href={plataforma.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6B3A] focus-visible:ring-offset-2"
-            >
-              <img src={plataforma.src} alt={plataforma.alt} className="h-14 w-auto max-w-[220px] object-contain sm:h-16" />
-            </a>
-          ))}
-        </nav>
+        <div className="overflow-hidden">
+          <nav aria-label="Links úteis" className="links-marquee flex w-max items-center gap-x-14 py-1">
+            {FAIXA_LINKS.map((plataforma, indice) => {
+              const repetido = indice >= LINKS_UNICOS;
+              return (
+                <a
+                  key={`${plataforma.href}-${indice}`}
+                  href={plataforma.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  tabIndex={repetido ? -1 : undefined}
+                  aria-hidden={repetido ? true : undefined}
+                  className="inline-flex shrink-0 rounded-sm transition-opacity hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B6B3A] focus-visible:ring-offset-2"
+                >
+                  <img
+                    src={plataforma.src}
+                    alt={repetido ? '' : plataforma.alt}
+                    className={`w-auto object-contain ${'classe' in plataforma ? plataforma.classe : 'h-12 sm:h-14'}`}
+                  />
+                </a>
+              );
+            })}
+          </nav>
+        </div>
       </section>
 
       {verNoticias && <FeedNoticias />}
